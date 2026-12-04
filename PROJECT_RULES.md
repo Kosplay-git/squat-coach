@@ -27,5 +27,11 @@
 \- After each task, explain in plain language: what you built, the critical
 
 &#x20; path through it, where each number comes from, and anything you assumed.
-- Use the virtual environment in .venv. Install all packages there, never globally.
+
+* Use the virtual environment in .venv. Install all packages there, never globally.
+* \- At the end of each task, once I confirm the checks passed, run git add
+* &#x20; and git commit with a short message naming the step. Show me git status
+* &#x20; before committing. Never commit .venv, models, samples, outputs or .env.
+* \- Do not write to BUILD\_LOG.md or TIME\_LOG.md unless I give you the exact
+* &#x20; text to add.
 

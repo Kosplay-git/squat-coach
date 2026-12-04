@@ -19,6 +19,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+from pipeline.bar import load_bar_tracking_min_confidence, track_bar
 from pipeline.pose import TARGET_LANDMARKS, extract_pose
 from pipeline.reps import analyze_reps
 
@@ -123,13 +124,52 @@ def _draw_frame_overlay(
     return image
 
 
+def _draw_bar_trail(
+    image: Any,
+    bar_frames: list[dict[str, Any]],
+    current_idx: int,
+) -> Any:
+    """Draw the tracked bar path trail up to current_idx and highlight the current point."""
+    limit = min(current_idx, len(bar_frames) - 1)
+    for k in range(1, limit + 1):
+        prev_b = bar_frames[k - 1]
+        curr_b = bar_frames[k]
+        if prev_b["x"] is None or curr_b["x"] is None:
+            continue
+        p1 = (int(round(prev_b["x"])), int(round(prev_b["y"])))
+        p2 = (int(round(curr_b["x"])), int(round(curr_b["y"])))
+        if prev_b["tracked"] and curr_b["tracked"]:
+            cv2.line(image, p1, p2, (0, 255, 255), 2, cv2.LINE_AA)
+        else:
+            cv2.circle(image, p2, 2, (0, 0, 255), -1, cv2.LINE_AA)
+
+    if limit >= 0:
+        curr_b = bar_frames[limit]
+        if curr_b["x"] is not None and curr_b["y"] is not None:
+            pt = (int(round(curr_b["x"])), int(round(curr_b["y"])))
+            color = (0, 255, 255) if curr_b["tracked"] else (0, 0, 255)
+            cv2.circle(image, pt, 8, (0, 0, 0), 2, cv2.LINE_AA)
+            cv2.circle(image, pt, 6, color, -1, cv2.LINE_AA)
+        status = "tracked" if curr_b["tracked"] else "not tracked"
+        bar_label = f"Bar conf: {curr_b['confidence']:.2f} ({status})"
+        _draw_outlined_text(
+            image,
+            bar_label,
+            (20, 80),
+            font_scale=0.8,
+            color=(0, 255, 255) if curr_b["tracked"] else (0, 0, 255),
+        )
+    return image
+
+
 def save_annotated_video(
     video_path: Path,
     frames: list[dict[str, Any]],
     output_path: Path,
     min_visibility: float,
-) -> None:
-    """Render outputs/pose_check.mp4 with drawn landmarks and corner frame numbers."""
+    bar_frames: list[dict[str, Any]] | None = None,
+) -> bool:
+    """Render outputs/pose_check.mp4; return False if the output file cannot be opened."""
     output_path.parent.mkdir(parents=True, exist_ok=True)
     cap = cv2.VideoCapture(str(video_path))
     if not cap.isOpened():
@@ -145,14 +185,21 @@ def save_annotated_video(
         fps,
         (width, height),
     )
+    if not writer.isOpened():
+        cap.release()
+        writer.release()
+        return False
 
     try:
-        for frame_data in frames:
+        for idx, frame_data in enumerate(frames):
             ok, bgr_frame = cap.read()
             if not ok:
                 break
             annotated = _draw_frame_overlay(bgr_frame, frame_data, min_visibility)
+            if bar_frames is not None:
+                annotated = _draw_bar_trail(annotated, bar_frames, idx)
             writer.write(annotated)
+        return True
     finally:
         cap.release()
         writer.release()
@@ -357,20 +404,111 @@ def print_rep_summary(rep_analysis: dict[str, Any]) -> None:
         )
 
 
+def save_bar_csv(bar_frames: list[dict[str, Any]], csv_path: Path) -> None:
+    """Write per-frame bar coordinates, confidence, hip y, and bar-below-hip flags to CSV."""
+    csv_path.parent.mkdir(parents=True, exist_ok=True)
+    fieldnames = [
+        "frame",
+        "bar_x",
+        "bar_y",
+        "confidence",
+        "tracked",
+        "bar_type",
+        "near_side_hip_y",
+        "hip_type",
+        "bar_below_hip",
+    ]
+    with csv_path.open("w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=fieldnames)
+        writer.writeheader()
+        for b in bar_frames:
+            writer.writerow(
+                {
+                    "frame": b["frame"],
+                    "bar_x": "" if b["x"] is None else round(b["x"], 2),
+                    "bar_y": "" if b["y"] is None else round(b["y"], 2),
+                    "confidence": round(b["confidence"], 4),
+                    "tracked": b["tracked"],
+                    "bar_type": b["measurement_type"],
+                    "near_side_hip_y": ""
+                    if b.get("near_side_hip_y") is None
+                    else round(b["near_side_hip_y"], 2),
+                    "hip_type": "estimated",
+                    "bar_below_hip": bool(b.get("bar_below_hip", False)),
+                }
+            )
+
+
+def print_bar_rep_summary(
+    rep_analysis: dict[str, Any],
+    bar_frames: list[dict[str, Any]],
+    min_confidence: float,
+) -> None:
+    """Print untracked counts, per-check failure counts, and per-rep bar confidence."""
+    total = len(bar_frames)
+    not_tracked_total = sum(1 for b in bar_frames if not b["tracked"])
+    low_conf_total = sum(1 for b in bar_frames if b.get("low_confidence", False))
+    below_hip_total = sum(1 for b in bar_frames if b.get("bar_below_hip", False))
+    jump_total = sum(1 for b in bar_frames if b.get("bar_jump_exceeded", False))
+    bar_by_frame = {int(b["frame"]): b for b in bar_frames}
+    print(
+        f"Bar tracking summary (bar_tracking_min_confidence={min_confidence}, "
+        f"not_tracked={not_tracked_total}/{total}):"
+    )
+    print(
+        f"  Check failures: low_confidence={low_conf_total}/{total}, "
+        f"bar_below_hip={below_hip_total}/{total}, "
+        f"bar_jump_exceeded={jump_total}/{total}"
+    )
+    if not rep_analysis["reps"]:
+        print("  No reps detected.")
+        return
+    for rep in rep_analysis["reps"]:
+        start_f = int(rep["start_of_descent"]["frame"])
+        bot_f = int(rep["bottom_frame"]["frame"])
+        end_f = int(rep["lockout"]["frame"])
+        bot_entry = bar_by_frame.get(bot_f)
+        bot_conf = bot_entry["confidence"] if bot_entry is not None else 0.0
+        bot_state = "tracked" if (bot_entry is not None and bot_entry["tracked"]) else "not tracked"
+        rep_entries = [
+            bar_by_frame[f] for f in range(start_f, end_f + 1) if f in bar_by_frame
+        ]
+        if not rep_entries:
+            print(f"  Rep {rep['rep']}: no bar tracking frames in rep range f{start_f}-f{end_f}")
+            continue
+        lowest = min(rep_entries, key=lambda b: b["confidence"])
+        untracked = sum(1 for b in rep_entries if not b["tracked"])
+        print(
+            f"  Rep {rep['rep']}: "
+            f"bottom_frame=f{bot_f} conf={bot_conf:.3f} ({bot_state}), "
+            f"lowest_conf={lowest['confidence']:.3f} (f{lowest['frame']}), "
+            f"untracked={untracked}/{len(rep_entries)}"
+        )
+
+
 def parse_args() -> argparse.Namespace:
     """Parse command-line arguments for the pose check script."""
     parser = argparse.ArgumentParser(
         description="Run MediaPipe Pose Landmarker on a video and export pose.csv and pose_check.mp4."
     )
     parser.add_argument("video_path", type=Path, help="Path to the input video file.")
+    parser.add_argument(
+        "--bar",
+        nargs=2,
+        type=float,
+        metavar=("X", "Y"),
+        default=None,
+        help="Optional frame-0 pixel position (x y) of the bar end to track.",
+    )
     return parser.parse_args()
 
 
 def main() -> None:
-    """Run pose extraction, rep analysis, and export CSV, video, bottom PNGs, and hip curve."""
+    """Run pose extraction, rep analysis, optional bar tracking, and export outputs."""
     args = parse_args()
     output_dir = OUTPUT_ROOT / args.video_path.stem
     output_csv_path = output_dir / "pose.csv"
+    output_bar_csv_path = output_dir / "bar.csv"
     output_video_path = output_dir / "pose_check.mp4"
     output_bottoms_dir = output_dir / "bottoms"
     output_hip_curve_path = output_dir / "hip_curve.png"
@@ -378,18 +516,47 @@ def main() -> None:
     min_visibility = load_min_landmark_visibility()
     frames = extract_pose(args.video_path)
     rep_analysis = analyze_reps(frames, CRITERIA_PATH)
+    bar_frames: list[dict[str, Any]] | None = None
+    bar_min_conf: float | None = None
+    if args.bar is not None:
+        bar_min_conf = load_bar_tracking_min_confidence(CRITERIA_PATH)
+        bar_frames = track_bar(
+            args.video_path,
+            args.bar[0],
+            args.bar[1],
+            CRITERIA_PATH,
+            pose_frames=frames,
+            near_side=rep_analysis["near_side"],
+            femur_length=rep_analysis["femur_length"]["value"],
+        )
+
     save_pose_csv(frames, output_csv_path)
-    save_annotated_video(args.video_path, frames, output_video_path, min_visibility)
+    if bar_frames is not None:
+        save_bar_csv(bar_frames, output_bar_csv_path)
+    video_saved = save_annotated_video(
+        args.video_path,
+        frames,
+        output_video_path,
+        min_visibility,
+        bar_frames=bar_frames,
+    )
     bottom_paths = save_bottom_frames(
         args.video_path, frames, rep_analysis, output_bottoms_dir, min_visibility
     )
     save_hip_curve(frames, rep_analysis, output_hip_curve_path)
     print(f"Saved CSV: {output_csv_path}")
-    print(f"Saved video: {output_video_path}")
+    if bar_frames is not None:
+        print(f"Saved bar CSV: {output_bar_csv_path}")
+    if video_saved:
+        print(f"Saved video: {output_video_path}")
+    else:
+        print(f"Warning: could not write video (file may be locked): {output_video_path}")
     print(f"Saved bottom frames ({len(bottom_paths)}): {output_bottoms_dir}")
     print(f"Saved hip curve: {output_hip_curve_path}")
     print_visibility_shares(frames, min_visibility)
     print_rep_summary(rep_analysis)
+    if bar_frames is not None and bar_min_conf is not None:
+        print_bar_rep_summary(rep_analysis, bar_frames, bar_min_conf)
 
 
 if __name__ == "__main__":

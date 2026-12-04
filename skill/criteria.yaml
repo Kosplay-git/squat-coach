@@ -42,6 +42,8 @@ global_parameters:
   bar_tracking_min_confidence: {value: 0.5, origin: app_assumption}
   required_landmarks: [hip, knee, ankle, heel, toe]
   optional_landmarks: [shoulder]
+  bar_snap_radius: {value: 0.04, unit: frame_width, origin: app_assumption, note: How far from the user's tap to search for the centre of the bar end.}
+  max_bar_jump: {value: 0.15, unit: femur_length, origin: app_assumption, note: Largest believable bar movement between two frames. Bigger jumps mean the tracker lost the bar.}
 
 video_limits:
   formats: [mp4, mov]
