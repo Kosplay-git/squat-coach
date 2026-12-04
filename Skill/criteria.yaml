@@ -1,0 +1,282 @@
+skill:
+  id: squat-assessment
+  version: 1.1.0
+  updated: 2026-12-04
+  source:
+    title: The Squat (reference document supplied with the assignment)
+    page_convention: Reference pages 1 to 35 equal combined PDF pages 4 to 38. Reference page = combined page minus 3.
+  scope: Low-bar back squat filmed from the side. The document treats the low-bar squat as "the squat" (ref p13, Fig 2-8A).
+  verdicts: [meets_standard, does_not_meet_standard, cannot_assess]
+  threshold_origins:
+    document: The value or rule is stated in the reference document.
+    app_assumption: The document describes the standard without a number. The app chose this value and must say so in every finding that uses it.
+    none: No threshold. Measurement is reported as an observation only.
+
+conventions:
+  coordinates: Image pixels, y increases downward.
+  facing_direction: Toe landmark x compared with heel landmark x on the side facing the camera.
+  side_selection: Use the body side with the higher mean landmark visibility.
+  femur_length: Pixel distance hip to knee, median over standing frames.
+  foot_length: Pixel distance heel to toe landmark on the near foot, median over standing frames. Used to normalise horizontal distances. Estimate only, foreshortened if the camera is not square to the lifter.
+  standing_frames: Frames where the hip is within standing_hip_band of its highest position in the video.
+  midfoot: Midpoint of heel and toe landmarks. The document defines midfoot as halfway between the ends of the sole (ref p8).
+  torso_line: Line from shoulder landmark to hip landmark, used as the plane of the torso (ref p11).
+  torso_line_fallback:
+    when: Shoulder landmark visibility below min_landmark_visibility, for example when the plate hides the shoulder in a side view.
+    use: Line from tracked bar centre to hip landmark.
+    reason: In the squat the bar rests on the upper back, so it marks a point on the upper torso (ref p13, ref p29).
+    type: estimated
+    note: The bar sits on the surface of the back, not the centre of the torso, so the angle differs from the shoulder to hip angle by a few degrees. Every finding using the fallback must say which line was used.
+  back_angle: Angle between the torso line (or its fallback) and horizontal, in degrees (ref p9 Fig 2-5, ref p11).
+  rep: One descent and ascent, detected from smoothed hip height.
+  bottom_frame: Frame with the lowest hip position in a rep.
+  early_ascent: From bottom_frame until the hip has risen by early_ascent_fraction of that rep's hip travel.
+
+global_parameters:
+  min_landmark_visibility: {value: 0.6, origin: app_assumption, note: Below this, the landmark is treated as not observed for that frame.}
+  min_valid_frame_ratio: {value: 0.8, origin: app_assumption, note: Share of frames in a rep that need all required landmarks observed. Below this, every criterion for that rep is cannot_assess.}
+  standing_hip_band: {value: 0.1, unit: femur_length, origin: app_assumption}
+  min_rep_hip_travel: {value: 0.5, unit: femur_length, origin: app_assumption, note: Smaller dips are not counted as reps.}
+  early_ascent_fraction: {value: 0.3, origin: app_assumption}
+  smoothing_window: {value: 0.2, unit: seconds, origin: app_assumption, note: Applied to landmark positions before measurement.}
+  bar_tracking_min_confidence: {value: 0.5, origin: app_assumption}
+  required_landmarks: [hip, knee, ankle, heel, toe]
+  optional_landmarks: [shoulder]
+
+video_limits:
+  formats: [mp4, mov]
+  max_duration_seconds: 60
+  max_file_mb: 100
+  recording_requirements:
+    - Film from the side, camera at a right angle to the lifter.
+    - Camera at about hip height, held still.
+    - Whole body from head to feet, and the end of the bar, in frame for every rep.
+    - One lifter in frame.
+    - Good light.
+
+video_preconditions:
+  - id: side_view
+    check: Left and right hip landmarks close together horizontally.
+    threshold: {value: 0.25, unit: femur_length, origin: app_assumption}
+    if_failed: Whole video cannot_assess. Tell the user to film from the side.
+  - id: full_body_in_frame
+    check: Every required landmark on the near side observed in at least min_valid_frame_ratio of frames.
+    if_failed: Whole video cannot_assess. Tell the user to keep the whole body and the bar end in frame.
+  - id: single_lifter
+    check: One person detected.
+    if_failed: Whole video cannot_assess.
+  - id: bar_tracked
+    check: Bar tracking confidence at least bar_tracking_min_confidence for the rep.
+    if_failed: C2 and C3 cannot_assess for that rep. If the shoulder is also hidden, C4 and C5 cannot_assess for that rep. Other criteria continue.
+  - id: bar_position_low
+    check: User answers in the upload screen whether the bar sits low on the back (below the bony ridge of the shoulder blade), on top of the traps, or not sure. Not detectable from side video.
+    if_high_bar: C4 and C5 are cannot_assess. The document says a higher bar requires a more vertical back angle (ref p14).
+    if_not_sure: C4 and C5 are assessed against the low-bar standard, and each finding states that the document describes the low-bar squat and the user did not confirm bar position.
+
+criteria:
+
+  - id: C1
+    name: Depth
+    source: {pages: [2, 15, 33, 35], figures: [2-1, 2-10]}
+    standard: The hip joint, marked by the apex of the crease at the front of the hip, must drop below the top of the kneecap. Anything higher is a partial squat. Do not accept less than full depth.
+    side_view: estimate
+    phase: bottom
+    measurement: Vertical position of hip landmark compared with an estimated top of kneecap at bottom_frame.
+    estimation_note: The pose model gives the centre of the knee joint, not the top of the kneecap. The top of the kneecap sits above the knee centre, so it is estimated as knee y minus patella_offset. Comparing the hip with the knee centre directly would be too lenient.
+    parameters:
+      patella_offset: {value: 0.08, unit: femur_length, origin: app_assumption, status: CALIBRATE}
+      uncertainty_band: {value: 0.05, unit: femur_length, origin: app_assumption, status: CALIBRATE}
+    rule:
+      meets_standard: hip_y greater than (patella_top_y + uncertainty_band)
+      does_not_meet_standard: hip_y less than (patella_top_y - uncertainty_band)
+      cannot_assess: Inside the band, or hip or knee not observed at bottom_frame.
+    feedback_if_not_met: Go deeper, until the crease of the hip is below the top of the knee (ref p15). The document lists the usual causes as not looking down, not shoving the knees out, a stance that is too narrow or too wide, or not committing to the depth (ref p35).
+
+  - id: C2
+    name: Bar over midfoot at the bottom
+    source: {pages: [8, 11, 32], figures: [2-5, 2-7, 2-22]}
+    standard: The lifter and bar are in balance when the bar is directly over the middle of the foot. Good technique is defined as keeping the bar vertically aligned with this point. Weight should stay balanced over the middle of the feet at the bottom.
+    side_view: measured
+    phase: bottom
+    measurement: Horizontal distance from tracked bar centre to midfoot at bottom_frame, in foot_length. Positive means forward of midfoot.
+    parameters:
+      tolerance: {value: 0.15, unit: foot_length, origin: app_assumption, status: CALIBRATE}
+    rule:
+      meets_standard: absolute distance at most tolerance
+      does_not_meet_standard: absolute distance above tolerance
+      cannot_assess: Bar not tracked, or heel or toe not observed.
+    load_caveat: The document says that at light weights the bar can sit forward of midfoot and still be stable, and that the heavier the bar, the more precisely it must be over midfoot (ref p8). Load cannot be read from the video, because bumper plates of different weights look the same. If the bar is forward of midfoot, state this caveat.
+    feedback_if_not_met: Keep the bar over the middle of your foot. An out-of-balance bar costs extra effort, and the room for error shrinks as the weight goes up (ref p11, ref p12 Fig 2-7).
+
+  - id: C3
+    name: Vertical bar path across the rep
+    source: {pages: [6, 11]}
+    standard: Gravity acts straight down, so a straight vertical line is the most efficient path for the bar. Horizontal bar movement is not work against gravity.
+    side_view: measured
+    phase: whole_rep
+    measurement: Horizontal range of the bar centre from start of descent to lockout, in foot_length. Also report maximum distance from midfoot.
+    parameters:
+      tolerance: {value: 0.2, unit: foot_length, origin: app_assumption, status: CALIBRATE}
+    rule:
+      meets_standard: horizontal range at most tolerance
+      does_not_meet_standard: horizontal range above tolerance
+      cannot_assess: Bar not tracked for min_valid_frame_ratio of the rep.
+    feedback_if_not_met: Aim for the bar to move straight up and down over the middle of your foot (ref p6, ref p11).
+
+  - id: C4
+    name: Back angle at the bottom
+    source: {pages: [22, 32, 33, 35], figures: [2-13, 2-8A]}
+    standard: At the bottom, the back is inclined at about 45 degrees, not vertical. Too vertical comes from a wrong mental picture or a high bar. Too horizontal comes from not keeping the chest up.
+    side_view: estimate
+    phase: bottom
+    measurement: back_angle at bottom_frame, using torso_line or torso_line_fallback.
+    estimation_note: The document describes 45 degrees for the unloaded teaching position (ref p22) and gives no tolerance.
+    parameters:
+      target: {value: 45, unit: degrees, origin: document, note: The document says about 45.}
+      tolerance: {value: 10, unit: degrees, origin: app_assumption, status: CALIBRATE}
+    precondition: bar_position_low
+    rule:
+      meets_standard: within target plus or minus tolerance
+      does_not_meet_standard: outside the band. Report direction, too vertical or too horizontal.
+      cannot_assess: No usable torso line, or high bar.
+    feedback_if_not_met:
+      too_vertical: Sit back and lean forward more. The back should not be vertical. Balance problems usually point to a back angle that is too vertical (ref p32 to 33).
+      too_horizontal: Keep your chest up. A back that is too horizontal hurts hip drive and depth (ref p35).
+
+  - id: C5
+    name: Hip drive out of the bottom
+    source: {pages: [22, 23, 32, 35], figures: [2-14, 2-22]}
+    standard: Come out of the bottom by driving the hips up. Lifting the chest first makes the back angle too vertical and loses power. Letting the chest drop lets the bar fall forward of midfoot.
+    side_view: estimate
+    phase: early_ascent
+    measurement: Change in back_angle from bottom_frame to end of early_ascent. Positive means the back became more vertical.
+    parameters:
+      tolerance: {value: 10, unit: degrees, origin: app_assumption, status: CALIBRATE}
+    precondition: bar_position_low
+    rule:
+      meets_standard: absolute change at most tolerance
+      does_not_meet_standard: change above tolerance (chest lifted first) or below minus tolerance (chest dropped)
+      cannot_assess: No usable torso line in early_ascent, or high bar.
+    feedback_if_not_met:
+      chest_first: Drive your hips straight up instead of lifting your chest. Think of a chain pulling your hips up (ref p22 to 23, ref p35).
+      chest_dropped: Keep your back angle as you start up. Letting the chest fall lets the bar drift forward of your midfoot (ref p32 Fig 2-22).
+
+  - id: C6
+    name: Hips up, not forward
+    source: {pages: [22]}
+    standard: Drive the hips straight up out of the bottom, not forward. This keeps the weight over the whole foot instead of shifting to the toes.
+    side_view: estimate
+    phase: early_ascent
+    measurement: Horizontal hip displacement in the facing direction during early_ascent, in foot_length.
+    parameters:
+      tolerance: {value: 0.15, unit: foot_length, origin: app_assumption, status: CALIBRATE}
+    rule:
+      meets_standard: forward displacement at most tolerance
+      does_not_meet_standard: forward displacement above tolerance
+      cannot_assess: Hip not observed in early_ascent.
+    feedback_if_not_met: Drive your hips up, not forward, so your weight stays over your whole foot (ref p22).
+
+  - id: C7
+    name: Knees just forward of the toes at the bottom
+    source: {pages: [17, 22], figures: [2-13]}
+    standard: At the bottom, the knees sit just a little in front of the toes. A partial, upright squat pushes the knees well forward of midfoot.
+    side_view: estimate
+    phase: bottom
+    measurement: Horizontal distance from knee to toe landmark at bottom_frame, in foot_length. Positive means knee ahead of toe.
+    estimation_note: The toe landmark is noisy, especially with shoes. Low confidence.
+    parameters:
+      max_forward: {value: 0.25, unit: foot_length, origin: app_assumption, status: CALIBRATE}
+    rule:
+      meets_standard: distance between 0 and max_forward
+      does_not_meet_standard: distance above max_forward, or below 0 (knee behind toe)
+      cannot_assess: Knee or toe not observed.
+    feedback_if_not_met: At the bottom, your knees should be only slightly ahead of your toes, with your hips back (ref p22).
+
+  - id: C8
+    name: Feet flat
+    source: {pages: [22, 32]}
+    standard: Feet stay flat on the floor, with weight balanced over the middle of the feet.
+    side_view: estimate
+    phase: whole_rep
+    measurement: Maximum rise of the heel landmark above its standing position, in foot_length.
+    estimation_note: Foot landmarks are noisy. Low confidence.
+    parameters:
+      tolerance: {value: 0.1, unit: foot_length, origin: app_assumption, status: CALIBRATE}
+    rule:
+      meets_standard: rise at most tolerance
+      does_not_meet_standard: rise above tolerance
+      cannot_assess: Heel not observed.
+    feedback_if_not_met: Keep your heels down and your weight over the middle of your feet (ref p22, ref p32).
+
+  - id: C9
+    name: No stop at the bottom
+    source: {pages: [3, 16, 32]}
+    standard: Do not stop at the bottom. Go down and come straight back up. The rebound at the bottom uses the stretch reflex, which the document treats as a reason the squat works.
+    side_view: measured
+    phase: bottom
+    measurement: Time the hip stays within dwell_band of its lowest point.
+    parameters:
+      dwell_band: {value: 0.03, unit: femur_length, origin: app_assumption}
+      max_dwell: {value: 0.5, unit: seconds, origin: app_assumption, status: CALIBRATE}
+    rule:
+      meets_standard: dwell at most max_dwell
+      does_not_meet_standard: dwell above max_dwell
+      cannot_assess: Hip not observed around bottom_frame.
+    feedback_if_not_met: Don't pause at the bottom. Go down and come straight back up to use the rebound (ref p32, ref p3).
+
+  - id: C10
+    name: Eye gaze down
+    source: {pages: [23, 24, 26, 32, 35], figures: [2-15, 2-16]}
+    standard: Look at a point on the floor about 4 to 5 feet ahead, chin slightly down. Looking up hurts hip drive and puts the neck in an unsafe position.
+    side_view: not_assessable
+    reason: Gaze direction cannot be measured from pose landmarks. In side views the plate often hides the head as well.
+    rule: {cannot_assess: always}
+    advice_for_user: The document treats this as one of the hardest habits to change (ref p26). Ask a coach or partner to watch your gaze.
+
+  - id: C11
+    name: Knees out, thighs parallel to feet
+    source: {pages: [14, 22, 33, 35]}
+    standard: Shove the knees out so the thighs stay parallel to the feet. The document says most people with squat problems do not push their knees out enough, and that it is the usual cause of missing depth.
+    side_view: not_assessable
+    reason: Needs a front view.
+    rule: {cannot_assess: always}
+
+  - id: C12
+    name: Stance
+    source: {pages: [19, 32, 35], figures: [2-12]}
+    standard: Heels about shoulder width apart, toes out about 30 degrees.
+    side_view: not_assessable
+    reason: Needs a front or overhead view.
+    rule: {cannot_assess: always}
+
+  - id: C13
+    name: Bar placement on the back
+    source: {pages: [13, 29, 35], figures: [2-19, 2-20]}
+    standard: Bar sits just below the bony ridge at the top of the shoulder blade, held tight by lifting elbows and chest.
+    side_view: not_assessable
+    reason: The shoulder blade is not visible. The app asks the user instead (see bar_position_low).
+    rule: {cannot_assess: always}
+
+  - id: C14
+    name: Flat back
+    source: {pages: [22, 29, 32]}
+    standard: Back held flat and tight in lumbar and thoracic extension.
+    side_view: not_assessable
+    reason: Pose models do not track spine curvature. A straight torso line says nothing about rounding.
+    rule: {cannot_assess: always}
+
+  - id: C15
+    name: Grip, wrists, unracking and racking
+    source: {pages: [27, 28, 29, 30, 31, 32, 33]}
+    standard: Thumbs over the bar with straight wrists. Unrack with both feet under the bar, take one step back, rack by walking forward into the uprights.
+    side_view: not_assessable
+    reason: Usually outside the clip or not visible from the side.
+    rule: {cannot_assess: always}
+
+changelog:
+  - version: 1.1.0
+    date: 2026-12-04
+    change: The common sample hides the shoulder behind the plate. Added torso_line_fallback (bar to hip). Side view check now uses femur length instead of torso length. Shoulder moved from required to optional landmarks, because requiring it rejected the common sample. Added a not sure option for bar position. Added video limits and processing parameters.
+  - version: 1.0.0
+    date: 2026-12-04
+    change: First version. All app_assumption values marked CALIBRATE.
