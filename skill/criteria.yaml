@@ -1,6 +1,6 @@
 skill:
   id: squat-assessment
-  version: 1.2.1
+  version: 1.2.2
   updated: 2026-12-07
   source:
     title: The Squat (reference document supplied with the assignment)
@@ -33,6 +33,38 @@ conventions:
       when: Only when no bar was given and the shoulder is observed.
       type: estimated
   back_angle: Angle between torso_line (with_bar or without_bar) and horizontal, in degrees (ref p9 Fig 2-5, ref p11).
+  point_types:
+    rule: A measurement is observed only if every point and normalizer it uses is observed, otherwise estimated.
+    observed_label: observed
+    estimated_label: estimated
+    points:
+      bar_centre:
+        type: observed
+        condition: Tracked with confidence at or above bar_tracking_min_confidence.
+      hip:
+        type: observed
+        condition: Visibility at or above min_landmark_visibility, otherwise not used.
+      knee:
+        type: observed
+        condition: Visibility at or above min_landmark_visibility, otherwise not used.
+      ankle:
+        type: observed
+        condition: Visibility at or above min_landmark_visibility, otherwise not used.
+      heel:
+        type: observed
+        condition: Visibility at or above min_landmark_visibility, otherwise not used.
+      toe:
+        type: observed
+        condition: Visibility at or above min_landmark_visibility, otherwise not used.
+      shoulder:
+        type: estimated
+        note: Visibility is a confidence score, not proof the point is unoccluded.
+      femur_length:
+        type: estimated
+        note: Median of landmark distances, foreshortened if the camera is not square to the lifter.
+      foot_length:
+        type: estimated
+        note: Median of landmark distances, foreshortened if the camera is not square to the lifter.
   rep: One descent and ascent, detected from smoothed hip height.
   bottom_frame: Frame with the lowest hip position in a rep.
   early_ascent: From bottom_frame until the hip has risen by early_ascent_fraction of that rep's hip travel.
@@ -281,6 +313,10 @@ criteria:
     rule: {cannot_assess: always}
 
 changelog:
+  - version: 1.2.2
+    date: 2026-12-07
+    change: >-
+      Added point_types under conventions; labeling was previously hardcoded in code.
   - version: 1.2.1
     date: 2026-12-07
     change: >-
