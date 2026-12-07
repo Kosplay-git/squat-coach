@@ -109,6 +109,30 @@ def _evaluate_numeric_rule(
     raise ValueError(f"Unsupported criterion id for numeric evaluation: {cid}")
 
 
+def _threshold_margin(cid: str, value: float, params: dict[str, Any]) -> float:
+    """Return distance from value to the nearest threshold deciding the verdict."""
+    if cid == "C1":
+        band = float(params["uncertainty_band"]["value"])
+        return min(abs(value - band), abs(value + band))
+    if cid in ("C2", "C5"):
+        tol = float(params["tolerance"]["value"])
+        return min(abs(value - tol), abs(value + tol))
+    if cid in ("C3", "C6", "C8"):
+        tol = float(params["tolerance"]["value"])
+        return abs(value - tol)
+    if cid == "C4":
+        target = float(params["target"]["value"])
+        tol = float(params["tolerance"]["value"])
+        return min(abs(value - (target + tol)), abs(value - (target - tol)))
+    if cid == "C7":
+        max_fwd = float(params["max_forward"]["value"])
+        return min(abs(value), abs(value - max_fwd))
+    if cid == "C9":
+        max_dwell = float(params["max_dwell"]["value"])
+        return abs(value - max_dwell)
+    raise ValueError(f"Unsupported criterion id for margin computation: {cid}")
+
+
 def _evaluate_criterion_for_rep(
     criterion_spec: dict[str, Any],
     rep_data: dict[str, Any],
@@ -179,12 +203,16 @@ def _evaluate_criterion_for_rep(
             "reason": meas["missing_reason"],
         }
 
-    verdict, reason, direction = _evaluate_numeric_rule(
-        cid, float(meas["value"]), criterion_spec.get("parameters", {})
-    )
+    params = criterion_spec.get("parameters", {})
+    numeric_value = float(meas["value"])
+    verdict, reason, direction = _evaluate_numeric_rule(cid, numeric_value, params)
+    margin = _threshold_margin(cid, numeric_value, params)
+    borderline_limit = float(global_params["borderline_margin"][meas["unit"]])
     record: dict[str, Any] = {
         **base,
         "verdict": verdict,
+        "margin": margin,
+        "borderline": margin < borderline_limit,
         "reason": reason,
     }
     if direction is not None:

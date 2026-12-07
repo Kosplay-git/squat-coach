@@ -297,6 +297,7 @@ def _check_bar_position(
     if bar_position == "high":
         return {
             "id": "bar_position_low",
+            "status": "FAIL",
             "passed": False,
             "answer": bar_position,
             "reason": precond_spec["if_high_bar"],
@@ -304,13 +305,15 @@ def _check_bar_position(
     if bar_position == "not_sure":
         return {
             "id": "bar_position_low",
-            "passed": True,
+            "status": "ASSUMED",
+            "passed": None,
             "answer": bar_position,
             "note": precond_spec["if_not_sure"],
             "reason": None,
         }
     return {
         "id": "bar_position_low",
+        "status": "PASS",
         "passed": True,
         "answer": bar_position,
         "reason": None,
@@ -412,7 +415,8 @@ def _torso_angle_at_index(
         dy_up = hip["y"] - float(bar_entry["y"])
         angle = math.degrees(math.atan2(dy_up, dx_fwd))
         inputs, val_type = combine_point_types(
-            ["bar_centre", "hip"], point_types_cfg=point_types_cfg
+            ["bar_centre", "hip", "torso_line_with_bar"],
+            point_types_cfg=point_types_cfg,
         )
         return angle, "with_bar", inputs, val_type, None
 
@@ -423,7 +427,8 @@ def _torso_angle_at_index(
     dy_up = hip["y"] - shoulder["y"]
     angle = math.degrees(math.atan2(dy_up, dx_fwd))
     inputs, val_type = combine_point_types(
-        ["shoulder", "hip"], point_types_cfg=point_types_cfg
+        ["shoulder", "hip", "torso_line_without_bar"],
+        point_types_cfg=point_types_cfg,
     )
     return angle, "without_bar", inputs, val_type, None
 

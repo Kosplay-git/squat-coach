@@ -1,6 +1,6 @@
 skill:
   id: squat-assessment
-  version: 1.2.2
+  version: 1.3.0
   updated: 2026-12-07
   source:
     title: The Squat (reference document supplied with the assignment)
@@ -65,6 +65,12 @@ conventions:
       foot_length:
         type: estimated
         note: Median of landmark distances, foreshortened if the camera is not square to the lifter.
+      torso_line_with_bar:
+        type: estimated
+        note: Bar sits on the surface of the back, not the centre of the torso.
+      torso_line_without_bar:
+        type: estimated
+        note: Uses shoulder landmark, whose visibility score does not prove it is unoccluded.
   rep: One descent and ascent, detected from smoothed hip height.
   bottom_frame: Frame with the lowest hip position in a rep.
   early_ascent: From bottom_frame until the hip has risen by early_ascent_fraction of that rep's hip travel.
@@ -81,6 +87,7 @@ global_parameters:
   optional_landmarks: [shoulder]
   bar_snap_radius: {value: 0.04, unit: frame_width, origin: app_assumption, note: How far from the user's tap to search for the centre of the bar end.}
   max_bar_jump: {value: 0.15, unit: femur_length, origin: app_assumption, note: Largest believable bar movement between two frames. Bigger jumps mean the tracker lost the bar.}
+  borderline_margin: {femur_length: 0.02, foot_length: 0.13, degrees: 2, seconds: 0.1, origin: app_assumption, note: "foot_length: measured on the common sample. The toe landmark moved down about 20 px at the bottom (y 1816.65 at frame 0, 1836.71 at frame 56) while the toe stayed on the floor, so foot landmarks drift about 20 px, which is 0.13 foot lengths (foot 157.19 px). femur_length 0.02, degrees 2 and seconds 0.1 remain app assumptions. CALIBRATE."}
 
 video_limits:
   formats: [mp4, mov]
@@ -313,6 +320,18 @@ criteria:
     rule: {cannot_assess: always}
 
 changelog:
+  - version: 1.3.0
+    date: 2026-12-07
+    change: >-
+      Updated borderline_margin foot_length from 0.03 to 0.13 based on measured toe landmark
+      drift (20 px at the bottom on the common sample, foot 157.19 px). Marked the
+      bar_position_low precondition as ASSUMED rather than PASS when the answer is not_sure,
+      showing PASS only when low is confirmed.
+  - version: 1.2.3
+    date: 2026-12-07
+    change: >-
+      Added borderline_margin under global_parameters and torso_line_with_bar and
+      torso_line_without_bar under conventions.point_types.
   - version: 1.2.2
     date: 2026-12-07
     change: >-

@@ -57,7 +57,8 @@ def _format_cell(criterion_record: dict[str, Any]) -> str:
         "degrees": "deg",
         "seconds": "s",
     }.get(unit, unit)
-    return f"{verdict} ({val:.2f} {short_unit})".strip()
+    mark = "*" if criterion_record.get("borderline") else ""
+    return f"{verdict}{mark} ({val:.2f} {short_unit})".strip()
 
 
 def print_assessment_table(assessment: dict[str, Any]) -> None:
@@ -78,7 +79,9 @@ def print_assessment_table(assessment: dict[str, Any]) -> None:
 
     print("Preconditions:")
     for check in assessment["precondition_results"]["checks"]:
-        status = "PASS" if check["passed"] else "FAIL"
+        status = check.get("status")
+        if status is None:
+            status = "PASS" if check["passed"] else "FAIL"
         detail = check.get("reason") or check.get("note") or ""
         suffix = f" - {detail}" if detail else ""
         print(f"  {check['id']:<20} {status}{suffix}")
