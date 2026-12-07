@@ -1,7 +1,7 @@
 skill:
   id: squat-assessment
-  version: 1.1.0
-  updated: 2026-12-04
+  version: 1.2.1
+  updated: 2026-12-07
   source:
     title: The Squat (reference document supplied with the assignment)
     page_convention: Reference pages 1 to 35 equal combined PDF pages 4 to 38. Reference page = combined page minus 3.
@@ -20,20 +20,25 @@ conventions:
   foot_length: Pixel distance heel to toe landmark on the near foot, median over standing frames. Used to normalise horizontal distances. Estimate only, foreshortened if the camera is not square to the lifter.
   standing_frames: Frames where the hip is within standing_hip_band of its highest position in the video.
   midfoot: Midpoint of heel and toe landmarks. The document defines midfoot as halfway between the ends of the sole (ref p8).
-  torso_line: Line from shoulder landmark to hip landmark, used as the plane of the torso (ref p11).
-  torso_line_fallback:
-    when: Shoulder landmark visibility below min_landmark_visibility, for example when the plate hides the shoulder in a side view.
-    use: Line from tracked bar centre to hip landmark.
-    reason: In the squat the bar rests on the upper back, so it marks a point on the upper torso (ref p13, ref p29).
-    type: estimated
-    note: The bar sits on the surface of the back, not the centre of the torso, so the angle differs from the shoulder to hip angle by a few degrees. Every finding using the fallback must say which line was used.
-  back_angle: Angle between the torso line (or its fallback) and horizontal, in degrees (ref p9 Fig 2-5, ref p11).
+  torso_line:
+    note: Use with_bar whenever a bar is present, regardless of shoulder visibility, because visibility does not show occlusion (see min_landmark_visibility). Every finding must say which variant was used.
+    with_bar:
+      line: Line from tracked bar centre to hip landmark.
+      when: Whenever a bar position was given and the bar is tracked in that frame.
+      reason: In the squat the bar rests on the upper back, so it marks a point on the upper torso (ref p13, ref p29).
+      type: estimated
+      note: The bar sits on the surface of the back, not the centre of the torso, so the angle differs from the shoulder to hip angle by a few degrees.
+    without_bar:
+      line: Line from shoulder landmark to hip landmark (ref p11).
+      when: Only when no bar was given and the shoulder is observed.
+      type: estimated
+  back_angle: Angle between torso_line (with_bar or without_bar) and horizontal, in degrees (ref p9 Fig 2-5, ref p11).
   rep: One descent and ascent, detected from smoothed hip height.
   bottom_frame: Frame with the lowest hip position in a rep.
   early_ascent: From bottom_frame until the hip has risen by early_ascent_fraction of that rep's hip travel.
 
 global_parameters:
-  min_landmark_visibility: {value: 0.6, origin: app_assumption, note: Below this, the landmark is treated as not observed for that frame.}
+  min_landmark_visibility: {value: 0.6, origin: app_assumption, note: "Below this, the landmark is treated as not observed for that frame. Landmark visibility is a model confidence score, not proof the point is unoccluded: on the common sample the shoulder scored 0.998 while hidden behind the plate."}
   min_valid_frame_ratio: {value: 0.8, origin: app_assumption, note: Share of frames in a rep that need all required landmarks observed. Below this, every criterion for that rep is cannot_assess.}
   standing_hip_band: {value: 0.1, unit: femur_length, origin: app_assumption}
   min_rep_hip_travel: {value: 0.5, unit: femur_length, origin: app_assumption, note: Smaller dips are not counted as reps.}
@@ -131,7 +136,7 @@ criteria:
     standard: At the bottom, the back is inclined at about 45 degrees, not vertical. Too vertical comes from a wrong mental picture or a high bar. Too horizontal comes from not keeping the chest up.
     side_view: estimate
     phase: bottom
-    measurement: back_angle at bottom_frame, using torso_line or torso_line_fallback.
+    measurement: back_angle at bottom_frame, using torso_line (with_bar or without_bar).
     estimation_note: The document describes 45 degrees for the unloaded teaching position (ref p22) and gives no tolerance.
     parameters:
       target: {value: 45, unit: degrees, origin: document, note: The document says about 45.}
@@ -276,6 +281,13 @@ criteria:
     rule: {cannot_assess: always}
 
 changelog:
+  - version: 1.2.1
+    date: 2026-12-07
+    change: >-
+      Torso line now has with_bar and without_bar variants (bar to hip whenever a bar is present);
+      visibility-is-confidence note added;
+      max_bar_jump (0.15 femur lengths) and bar_snap_radius (0.04 frame width) recorded as app assumptions used by bar tracking, not from the reference document.
+      Version 1.2.0 was referred to in project notes but never recorded in this file, and these changes are recorded here instead.
   - version: 1.1.0
     date: 2026-12-04
     change: The common sample hides the shoulder behind the plate. Added torso_line_fallback (bar to hip). Side view check now uses femur length instead of torso length. Shoulder moved from required to optional landmarks, because requiring it rejected the common sample. Added a not sure option for bar position. Added video limits and processing parameters.
