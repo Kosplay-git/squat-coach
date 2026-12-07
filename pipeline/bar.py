@@ -15,6 +15,10 @@ DEFAULT_CRITERIA_PATH = PROJECT_ROOT / "skill" / "criteria.yaml"
 PATCH_SCALE_FRACTION = 0.03
 MIN_PATCH_HALF_SIZE = 16
 MIN_OVERLAP_PIXELS = 8
+SNAP_MIN_RADIUS_FRACTION = 0.004
+HOUGH_CANNY_HIGH = 100
+HOUGH_ACCUM_THRESHOLD = 28
+SNAP_MIN_CONTRAST = 15.0
 
 
 def load_bar_tracking_min_confidence(
@@ -37,7 +41,145 @@ def load_bar_params(criteria_path: str | Path = DEFAULT_CRITERIA_PATH) -> dict[s
         "min_confidence": float(gp["bar_tracking_min_confidence"]["value"]),
         "min_visibility": float(gp["min_landmark_visibility"]["value"]),
         "max_bar_jump": float(gp["max_bar_jump"]["value"]),
+        "bar_snap_radius": float(gp["bar_snap_radius"]["value"]),
     }
+
+
+def _circle_brightness_contrast(
+    gray_roi: np.ndarray, cx: float, cy: float, radius: float
+) -> float:
+    """Return mean intensity inside a candidate circle minus its surrounding ring."""
+    height, width = gray_roi.shape[:2]
+    yy, xx = np.ogrid[:height, :width]
+    dist2 = (xx - cx) ** 2 + (yy - cy) ** 2
+    inner_mask = dist2 <= radius**2
+    outer_pad = max(6.0, 0.5 * radius)
+    outer_mask = (dist2 > (radius + 2.0) ** 2) & (dist2 <= (radius + outer_pad) ** 2)
+    if not inner_mask.any() or not outer_mask.any():
+        return 0.0
+    return float(gray_roi[inner_mask].mean() - gray_roi[outer_mask].mean())
+
+
+def snap_bar_start(
+    frame0: np.ndarray,
+    x: float,
+    y: float,
+    snap_radius_fraction: float,
+) -> tuple[float, float, bool]:
+    """Search within snap_radius_fraction * width of (x, y) for a bright circular bar end."""
+    height, width = frame0.shape[:2]
+    if x < 0 or x >= width or y < 0 or y >= height:
+        raise ValueError(
+            f"Initial bar point ({x}, {y}) is outside frame bounds ({width}x{height})."
+        )
+    search_radius_px = snap_radius_fraction * width
+    if search_radius_px <= 0:
+        return float(x), float(y), False
+
+    pad = int(math.ceil(search_radius_px * 2.0))
+    x1 = max(0, int(round(x - pad)))
+    y1 = max(0, int(round(y - pad)))
+    x2 = min(width, int(round(x + pad)) + 1)
+    y2 = min(height, int(round(y + pad)) + 1)
+
+    gray_roi = cv2.cvtColor(frame0[y1:y2, x1:x2], cv2.COLOR_BGR2GRAY)
+    blurred = cv2.GaussianBlur(gray_roi, (5, 5), 1.5)
+    min_radius = max(3, int(round(SNAP_MIN_RADIUS_FRACTION * width)))
+    max_radius = max(min_radius + 2, int(round(search_radius_px)))
+
+    circles = cv2.HoughCircles(
+        blurred,
+        cv2.HOUGH_GRADIENT,
+        dp=1.0,
+        minDist=max(8, min_radius * 2),
+        param1=HOUGH_CANNY_HIGH,
+        param2=HOUGH_ACCUM_THRESHOLD,
+        minRadius=min_radius,
+        maxRadius=max_radius,
+    )
+    if circles is None:
+        return float(x), float(y), False
+
+    for cx, cy, radius in circles[0]:
+        gx = x1 + float(cx)
+        gy = y1 + float(cy)
+        if math.hypot(gx - x, gy - y) > search_radius_px:
+            continue
+        contrast = _circle_brightness_contrast(
+            gray_roi, float(cx), float(cy), float(radius)
+        )
+        if contrast >= SNAP_MIN_CONTRAST:
+            return gx, gy, True
+
+    return float(x), float(y), False
+
+
+def _draw_outlined_label(
+    image: np.ndarray,
+    text: str,
+    pos: tuple[int, int],
+    color: tuple[int, int, int],
+) -> None:
+    """Draw outlined text label on an image."""
+    cv2.putText(
+        image, text, pos, cv2.FONT_HERSHEY_SIMPLEX, 0.75, (0, 0, 0), 4, cv2.LINE_AA
+    )
+    cv2.putText(
+        image, text, pos, cv2.FONT_HERSHEY_SIMPLEX, 0.75, color, 2, cv2.LINE_AA
+    )
+
+
+def save_bar_snap_image(
+    frame0: np.ndarray,
+    given_xy: tuple[float, float],
+    refined_xy: tuple[float, float],
+    output_path: str | Path,
+    snap_radius_px: float | None = None,
+) -> Path:
+    """Save frame 0 with the given and refined bar points marked in different colours."""
+    out_path = Path(output_path)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    annotated = frame0.copy()
+
+    gx, gy = int(round(given_xy[0])), int(round(given_xy[1]))
+    rx, ry = int(round(refined_xy[0])), int(round(refined_xy[1]))
+
+    if snap_radius_px is not None and snap_radius_px > 0:
+        cv2.circle(
+            annotated,
+            (gx, gy),
+            int(round(snap_radius_px)),
+            (200, 200, 200),
+            1,
+            cv2.LINE_AA,
+        )
+
+    # Given tap in red, refined centre in green
+    cv2.circle(annotated, (gx, gy), 9, (0, 0, 0), 2, cv2.LINE_AA)
+    cv2.circle(annotated, (gx, gy), 7, (0, 0, 255), 2, cv2.LINE_AA)
+    cv2.drawMarker(
+        annotated, (gx, gy), (0, 0, 255), cv2.MARKER_CROSS, 14, 2, cv2.LINE_AA
+    )
+
+    cv2.circle(annotated, (rx, ry), 7, (0, 0, 0), 2, cv2.LINE_AA)
+    cv2.circle(annotated, (rx, ry), 5, (0, 255, 0), -1, cv2.LINE_AA)
+
+    _draw_outlined_label(
+        annotated,
+        f"Given: ({given_xy[0]:.1f}, {given_xy[1]:.1f})",
+        (20, 40),
+        (0, 0, 255),
+    )
+    _draw_outlined_label(
+        annotated,
+        f"Refined: ({refined_xy[0]:.1f}, {refined_xy[1]:.1f})",
+        (20, 72),
+        (0, 255, 0),
+    )
+
+    if not cv2.imwrite(str(out_path), annotated):
+        raise IOError(f"Failed to write bar snap image: {out_path}")
+    return out_path
 
 
 def _compute_patch_half_size(
@@ -174,8 +316,9 @@ def track_bar(
     pose_frames: list[dict[str, Any]] | None = None,
     near_side: str | None = None,
     femur_length: float | None = None,
+    snap_output_path: str | Path | None = None,
 ) -> list[dict[str, Any]]:
-    """Track the bar end from frame 0 (x, y) using rolling NCC, hip, and jump checks."""
+    """Track the bar end from frame 0 after snapping (x, y) to the bar end centre."""
     params = load_bar_params(criteria_path)
     min_confidence = params["min_confidence"]
     min_visibility = params["min_visibility"]
@@ -199,8 +342,36 @@ def track_bar(
             raise ValueError(f"Could not read frame 0 from video: {video_path}")
 
         height, width = frame0.shape[:2]
-        half = _compute_patch_half_size(width, height, x, y)
-        rx, ry = int(round(x)), int(round(y))
+        given_x, given_y = float(x), float(y)
+        search_radius_px = params["bar_snap_radius"] * width
+        snapped_x, snapped_y, found_circle = snap_bar_start(
+            frame0, given_x, given_y, params["bar_snap_radius"]
+        )
+        if not found_circle:
+            print(
+                f"Warning: no clear circular bar end found within {search_radius_px:.1f} px "
+                f"of ({given_x:.1f}, {given_y:.1f}); keeping given point."
+            )
+        print(
+            f"Bar snap: given=({given_x:.1f}, {given_y:.1f}), "
+            f"refined=({snapped_x:.1f}, {snapped_y:.1f})"
+        )
+
+        snap_path = (
+            Path(snap_output_path)
+            if snap_output_path is not None
+            else PROJECT_ROOT / "outputs" / Path(video_path).stem / "bar_snap.png"
+        )
+        save_bar_snap_image(
+            frame0,
+            (given_x, given_y),
+            (snapped_x, snapped_y),
+            snap_path,
+            snap_radius_px=search_radius_px,
+        )
+
+        half = _compute_patch_half_size(width, height, snapped_x, snapped_y)
+        rx, ry = int(round(snapped_x)), int(round(snapped_y))
         patch_side = 2 * half + 1
         bbox = (rx - half, ry - half, patch_side, patch_side)
 
@@ -214,16 +385,16 @@ def track_bar(
             if pose_by_frame
             else None
         )
-        below_hip0 = hip_y0 is not None and float(y) > hip_y0
+        below_hip0 = hip_y0 is not None and snapped_y > hip_y0
         low_conf0 = 1.0 < min_confidence
         tracked0 = not (low_conf0 or below_hip0)
-        prev_xy: tuple[float, float] | None = (float(x), float(y))
+        prev_xy: tuple[float, float] | None = (snapped_x, snapped_y)
 
         results: list[dict[str, Any]] = [
             {
                 "frame": 0,
-                "x": float(x),
-                "y": float(y),
+                "x": snapped_x,
+                "y": snapped_y,
                 "confidence": 1.0,
                 "tracked": tracked0,
                 "low_confidence": low_conf0,

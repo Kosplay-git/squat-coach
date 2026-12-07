@@ -19,7 +19,7 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
-from pipeline.bar import load_bar_tracking_min_confidence, track_bar
+from pipeline.bar import load_bar_params, track_bar
 from pipeline.pose import TARGET_LANDMARKS, extract_pose
 from pipeline.reps import analyze_reps
 
@@ -443,8 +443,10 @@ def print_bar_rep_summary(
     rep_analysis: dict[str, Any],
     bar_frames: list[dict[str, Any]],
     min_confidence: float,
+    max_bar_jump: float | None = None,
+    femur_length: float | None = None,
 ) -> None:
-    """Print untracked counts, per-check failure counts, and per-rep bar confidence."""
+    """Print untracked counts, jump limit, per-check failure counts, and per-rep bar confidence."""
     total = len(bar_frames)
     not_tracked_total = sum(1 for b in bar_frames if not b["tracked"])
     low_conf_total = sum(1 for b in bar_frames if b.get("low_confidence", False))
@@ -455,6 +457,12 @@ def print_bar_rep_summary(
         f"Bar tracking summary (bar_tracking_min_confidence={min_confidence}, "
         f"not_tracked={not_tracked_total}/{total}):"
     )
+    if max_bar_jump is not None:
+        if femur_length is not None:
+            max_jump_px = max_bar_jump * femur_length
+            print(f"  max_bar_jump={max_bar_jump} femur_length ({max_jump_px:.2f} px)")
+        else:
+            print(f"  max_bar_jump={max_bar_jump} femur_length (pixel limit unavailable)")
     print(
         f"  Check failures: low_confidence={low_conf_total}/{total}, "
         f"bar_below_hip={below_hip_total}/{total}, "
@@ -509,6 +517,7 @@ def main() -> None:
     output_dir = OUTPUT_ROOT / args.video_path.stem
     output_csv_path = output_dir / "pose.csv"
     output_bar_csv_path = output_dir / "bar.csv"
+    output_bar_snap_path = output_dir / "bar_snap.png"
     output_video_path = output_dir / "pose_check.mp4"
     output_bottoms_dir = output_dir / "bottoms"
     output_hip_curve_path = output_dir / "hip_curve.png"
@@ -518,8 +527,11 @@ def main() -> None:
     rep_analysis = analyze_reps(frames, CRITERIA_PATH)
     bar_frames: list[dict[str, Any]] | None = None
     bar_min_conf: float | None = None
+    max_bar_jump: float | None = None
     if args.bar is not None:
-        bar_min_conf = load_bar_tracking_min_confidence(CRITERIA_PATH)
+        bar_params = load_bar_params(CRITERIA_PATH)
+        bar_min_conf = bar_params["min_confidence"]
+        max_bar_jump = bar_params["max_bar_jump"]
         bar_frames = track_bar(
             args.video_path,
             args.bar[0],
@@ -528,6 +540,7 @@ def main() -> None:
             pose_frames=frames,
             near_side=rep_analysis["near_side"],
             femur_length=rep_analysis["femur_length"]["value"],
+            snap_output_path=output_bar_snap_path,
         )
 
     save_pose_csv(frames, output_csv_path)
@@ -547,6 +560,7 @@ def main() -> None:
     print(f"Saved CSV: {output_csv_path}")
     if bar_frames is not None:
         print(f"Saved bar CSV: {output_bar_csv_path}")
+        print(f"Saved bar snap: {output_bar_snap_path}")
     if video_saved:
         print(f"Saved video: {output_video_path}")
     else:
@@ -556,7 +570,13 @@ def main() -> None:
     print_visibility_shares(frames, min_visibility)
     print_rep_summary(rep_analysis)
     if bar_frames is not None and bar_min_conf is not None:
-        print_bar_rep_summary(rep_analysis, bar_frames, bar_min_conf)
+        print_bar_rep_summary(
+            rep_analysis,
+            bar_frames,
+            bar_min_conf,
+            max_bar_jump=max_bar_jump,
+            femur_length=rep_analysis["femur_length"]["value"],
+        )
 
 
 if __name__ == "__main__":
