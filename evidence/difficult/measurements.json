@@ -1,0 +1,1385 @@
+{
+  "skill_version": "1.3.1",
+  "video": "C:\\Users\\LENOVO\\Downloads\\squat-coach\\outputs\\uploads\\difficult.mp4",
+  "precondition_results": {
+    "whole_video_passed": true,
+    "whole_video_failure_reasons": [],
+    "checks": [
+      {
+        "id": "side_view",
+        "passed": true,
+        "value": 0.171416269813575,
+        "unit": "femur_length",
+        "threshold": {
+          "value": 0.25,
+          "unit": "femur_length",
+          "origin": "app_assumption"
+        },
+        "reason": null
+      },
+      {
+        "id": "full_body_in_frame",
+        "passed": true,
+        "value": 1.0,
+        "unit": "frame_ratio",
+        "threshold": {
+          "value": 0.8,
+          "unit": "frame_ratio",
+          "origin": "app_assumption"
+        },
+        "per_landmark_ratio": {
+          "hip": 1.0,
+          "knee": 1.0,
+          "ankle": 1.0,
+          "heel": 1.0,
+          "toe": 1.0
+        },
+        "reason": null
+      },
+      {
+        "id": "single_lifter",
+        "passed": true,
+        "value": 1.0,
+        "unit": "frame_ratio",
+        "threshold": {
+          "value": 0.8,
+          "unit": "frame_ratio",
+          "origin": "app_assumption"
+        },
+        "reason": null
+      },
+      {
+        "id": "bar_tracked",
+        "passed": false,
+        "provided": false,
+        "per_rep": [],
+        "threshold": {
+          "value": 0.5,
+          "unit": "confidence",
+          "origin": "app_assumption"
+        },
+        "reason": "No bar coordinates were provided."
+      },
+      {
+        "id": "bar_position_low",
+        "status": "ASSUMED",
+        "passed": null,
+        "answer": "not_sure",
+        "note": "C4 and C5 are assessed against the low-bar standard, and each finding states that the document describes the low-bar squat and the user did not confirm bar position.",
+        "reason": null
+      }
+    ]
+  },
+  "near_side": "left",
+  "facing_direction": "left",
+  "femur_length": {
+    "value": 350.96900700129044,
+    "unit": "pixels",
+    "type": "estimated"
+  },
+  "foot_length": {
+    "value": 194.91883962373177,
+    "unit": "pixels",
+    "type": "estimated"
+  },
+  "bar_position": "not_sure",
+  "reps": [
+    {
+      "rep": 1,
+      "start_of_descent": {
+        "frame": 14,
+        "timestamp_s": 0.467
+      },
+      "bottom_frame": {
+        "frame": 54,
+        "timestamp_s": 1.8
+      },
+      "end_of_early_ascent": {
+        "frame": 64,
+        "timestamp_s": 2.133
+      },
+      "lockout": {
+        "frame": 96,
+        "timestamp_s": 3.2
+      },
+      "criteria": [
+        {
+          "criterion_id": "C1",
+          "criterion_name": "Depth",
+          "value": -0.41331884920138606,
+          "unit": "femur_length",
+          "inputs": [
+            {
+              "name": "hip",
+              "type": "observed"
+            },
+            {
+              "name": "knee",
+              "type": "observed"
+            },
+            {
+              "name": "femur_length",
+              "type": "estimated"
+            }
+          ],
+          "type": "estimated",
+          "timestamp": 1.8,
+          "frame": 54,
+          "thresholds_used": [
+            {
+              "name": "patella_offset",
+              "value": 0.08,
+              "unit": "femur_length",
+              "origin": "app_assumption"
+            },
+            {
+              "name": "uncertainty_band",
+              "value": 0.05,
+              "unit": "femur_length",
+              "origin": "app_assumption"
+            }
+          ],
+          "torso_line": null,
+          "verdict": "does_not_meet_standard",
+          "margin": 0.3633188492013861,
+          "borderline": false,
+          "reason": null
+        },
+        {
+          "criterion_id": "C2",
+          "criterion_name": "Bar over midfoot at the bottom",
+          "value": null,
+          "unit": "foot_length",
+          "inputs": [],
+          "type": null,
+          "timestamp": 1.8,
+          "frame": 54,
+          "thresholds_used": [
+            {
+              "name": "tolerance",
+              "value": 0.15,
+              "unit": "foot_length",
+              "origin": "app_assumption"
+            },
+            {
+              "name": "bar_tracking_min_confidence",
+              "value": 0.5,
+              "unit": null,
+              "origin": "app_assumption"
+            }
+          ],
+          "torso_line": null,
+          "verdict": "cannot_assess",
+          "reason": "No bar coordinates were provided."
+        },
+        {
+          "criterion_id": "C3",
+          "criterion_name": "Vertical bar path across the rep",
+          "value": null,
+          "unit": "foot_length",
+          "inputs": [],
+          "type": null,
+          "timestamp": 1.8,
+          "frame": 54,
+          "thresholds_used": [
+            {
+              "name": "tolerance",
+              "value": 0.2,
+              "unit": "foot_length",
+              "origin": "app_assumption"
+            },
+            {
+              "name": "bar_tracking_min_confidence",
+              "value": 0.5,
+              "unit": null,
+              "origin": "app_assumption"
+            },
+            {
+              "name": "min_valid_frame_ratio",
+              "value": 0.8,
+              "unit": null,
+              "origin": "app_assumption"
+            }
+          ],
+          "torso_line": null,
+          "verdict": "cannot_assess",
+          "reason": "No bar coordinates were provided."
+        },
+        {
+          "criterion_id": "C4",
+          "criterion_name": "Back angle at the bottom",
+          "value": 56.69533024854821,
+          "unit": "degrees",
+          "inputs": [
+            {
+              "name": "shoulder",
+              "type": "estimated"
+            },
+            {
+              "name": "hip",
+              "type": "observed"
+            },
+            {
+              "name": "torso_line_without_bar",
+              "type": "estimated"
+            }
+          ],
+          "type": "estimated",
+          "timestamp": 1.8,
+          "frame": 54,
+          "thresholds_used": [
+            {
+              "name": "target",
+              "value": 45,
+              "unit": "degrees",
+              "origin": "document"
+            },
+            {
+              "name": "tolerance",
+              "value": 10,
+              "unit": "degrees",
+              "origin": "app_assumption"
+            }
+          ],
+          "torso_line": "without_bar",
+          "verdict": "does_not_meet_standard",
+          "margin": 1.6953302485482098,
+          "borderline": true,
+          "reason": null,
+          "direction": "too_vertical",
+          "note": "C4 and C5 are assessed against the low-bar standard, and each finding states that the document describes the low-bar squat and the user did not confirm bar position."
+        },
+        {
+          "criterion_id": "C5",
+          "criterion_name": "Hip drive out of the bottom",
+          "value": 5.049055542743581,
+          "unit": "degrees",
+          "inputs": [
+            {
+              "name": "shoulder",
+              "type": "estimated"
+            },
+            {
+              "name": "hip",
+              "type": "observed"
+            },
+            {
+              "name": "torso_line_without_bar",
+              "type": "estimated"
+            }
+          ],
+          "type": "estimated",
+          "timestamp": 2.133,
+          "frame": 64,
+          "thresholds_used": [
+            {
+              "name": "tolerance",
+              "value": 10,
+              "unit": "degrees",
+              "origin": "app_assumption"
+            }
+          ],
+          "torso_line": "without_bar",
+          "verdict": "meets_standard",
+          "margin": 4.950944457256419,
+          "borderline": false,
+          "reason": null,
+          "note": "C4 and C5 are assessed against the low-bar standard, and each finding states that the document describes the low-bar squat and the user did not confirm bar position."
+        },
+        {
+          "criterion_id": "C6",
+          "criterion_name": "Hips up, not forward",
+          "value": 0.024309445906737295,
+          "unit": "foot_length",
+          "inputs": [
+            {
+              "name": "hip",
+              "type": "observed"
+            },
+            {
+              "name": "foot_length",
+              "type": "estimated"
+            }
+          ],
+          "type": "estimated",
+          "timestamp": 2.133,
+          "frame": 64,
+          "thresholds_used": [
+            {
+              "name": "tolerance",
+              "value": 0.15,
+              "unit": "foot_length",
+              "origin": "app_assumption"
+            }
+          ],
+          "torso_line": null,
+          "verdict": "meets_standard",
+          "margin": 0.12569055409326269,
+          "borderline": true,
+          "reason": null
+        },
+        {
+          "criterion_id": "C7",
+          "criterion_name": "Knees just forward of the toes at the bottom",
+          "value": -0.05960936981551707,
+          "unit": "foot_length",
+          "inputs": [
+            {
+              "name": "knee",
+              "type": "observed"
+            },
+            {
+              "name": "toe",
+              "type": "observed"
+            },
+            {
+              "name": "foot_length",
+              "type": "estimated"
+            }
+          ],
+          "type": "estimated",
+          "timestamp": 1.8,
+          "frame": 54,
+          "thresholds_used": [
+            {
+              "name": "max_forward",
+              "value": 0.25,
+              "unit": "foot_length",
+              "origin": "app_assumption"
+            }
+          ],
+          "torso_line": null,
+          "verdict": "does_not_meet_standard",
+          "margin": 0.05960936981551707,
+          "borderline": true,
+          "reason": null,
+          "direction": "knee_behind_toe"
+        },
+        {
+          "criterion_id": "C8",
+          "criterion_name": "Feet flat",
+          "value": 0.059249553841064645,
+          "unit": "foot_length",
+          "inputs": [
+            {
+              "name": "heel",
+              "type": "observed"
+            },
+            {
+              "name": "foot_length",
+              "type": "estimated"
+            }
+          ],
+          "type": "estimated",
+          "timestamp": 1.867,
+          "frame": 56,
+          "thresholds_used": [
+            {
+              "name": "tolerance",
+              "value": 0.1,
+              "unit": "foot_length",
+              "origin": "app_assumption"
+            },
+            {
+              "name": "min_valid_frame_ratio",
+              "value": 0.8,
+              "unit": null,
+              "origin": "app_assumption"
+            }
+          ],
+          "torso_line": null,
+          "verdict": "meets_standard",
+          "margin": 0.04075044615893536,
+          "borderline": true,
+          "reason": null
+        },
+        {
+          "criterion_id": "C9",
+          "criterion_name": "No stop at the bottom",
+          "value": 0.30000000000000027,
+          "unit": "seconds",
+          "inputs": [
+            {
+              "name": "hip",
+              "type": "observed"
+            },
+            {
+              "name": "femur_length",
+              "type": "estimated"
+            }
+          ],
+          "type": "estimated",
+          "timestamp": 1.8,
+          "frame": 54,
+          "thresholds_used": [
+            {
+              "name": "dwell_band",
+              "value": 0.03,
+              "unit": "femur_length",
+              "origin": "app_assumption"
+            },
+            {
+              "name": "max_dwell",
+              "value": 0.5,
+              "unit": "seconds",
+              "origin": "app_assumption"
+            }
+          ],
+          "torso_line": null,
+          "verdict": "meets_standard",
+          "margin": 0.19999999999999973,
+          "borderline": false,
+          "reason": null
+        },
+        {
+          "criterion_id": "C10",
+          "criterion_name": "Eye gaze down",
+          "verdict": "cannot_assess",
+          "value": null,
+          "unit": null,
+          "inputs": [],
+          "type": null,
+          "timestamp": 1.8,
+          "frame": 54,
+          "thresholds_used": [],
+          "torso_line": null,
+          "reason": "Gaze direction cannot be measured from pose landmarks. In side views the plate often hides the head as well."
+        },
+        {
+          "criterion_id": "C11",
+          "criterion_name": "Knees out, thighs parallel to feet",
+          "verdict": "cannot_assess",
+          "value": null,
+          "unit": null,
+          "inputs": [],
+          "type": null,
+          "timestamp": 1.8,
+          "frame": 54,
+          "thresholds_used": [],
+          "torso_line": null,
+          "reason": "Needs a front view."
+        },
+        {
+          "criterion_id": "C12",
+          "criterion_name": "Stance",
+          "verdict": "cannot_assess",
+          "value": null,
+          "unit": null,
+          "inputs": [],
+          "type": null,
+          "timestamp": 1.8,
+          "frame": 54,
+          "thresholds_used": [],
+          "torso_line": null,
+          "reason": "Needs a front or overhead view."
+        },
+        {
+          "criterion_id": "C13",
+          "criterion_name": "Bar placement on the back",
+          "verdict": "cannot_assess",
+          "value": null,
+          "unit": null,
+          "inputs": [],
+          "type": null,
+          "timestamp": 1.8,
+          "frame": 54,
+          "thresholds_used": [],
+          "torso_line": null,
+          "reason": "The shoulder blade is not visible. The app asks the user instead (see bar_position_low)."
+        },
+        {
+          "criterion_id": "C14",
+          "criterion_name": "Flat back",
+          "verdict": "cannot_assess",
+          "value": null,
+          "unit": null,
+          "inputs": [],
+          "type": null,
+          "timestamp": 1.8,
+          "frame": 54,
+          "thresholds_used": [],
+          "torso_line": null,
+          "reason": "Pose models do not track spine curvature. A straight torso line says nothing about rounding."
+        },
+        {
+          "criterion_id": "C15",
+          "criterion_name": "Grip, wrists, unracking and racking",
+          "verdict": "cannot_assess",
+          "value": null,
+          "unit": null,
+          "inputs": [],
+          "type": null,
+          "timestamp": 1.8,
+          "frame": 54,
+          "thresholds_used": [],
+          "torso_line": null,
+          "reason": "Usually outside the clip or not visible from the side."
+        }
+      ]
+    },
+    {
+      "rep": 2,
+      "start_of_descent": {
+        "frame": 96,
+        "timestamp_s": 3.2
+      },
+      "bottom_frame": {
+        "frame": 168,
+        "timestamp_s": 5.6
+      },
+      "end_of_early_ascent": {
+        "frame": 176,
+        "timestamp_s": 5.867
+      },
+      "lockout": {
+        "frame": 207,
+        "timestamp_s": 6.9
+      },
+      "criteria": [
+        {
+          "criterion_id": "C1",
+          "criterion_name": "Depth",
+          "value": -0.4232175351924038,
+          "unit": "femur_length",
+          "inputs": [
+            {
+              "name": "hip",
+              "type": "observed"
+            },
+            {
+              "name": "knee",
+              "type": "observed"
+            },
+            {
+              "name": "femur_length",
+              "type": "estimated"
+            }
+          ],
+          "type": "estimated",
+          "timestamp": 5.6,
+          "frame": 168,
+          "thresholds_used": [
+            {
+              "name": "patella_offset",
+              "value": 0.08,
+              "unit": "femur_length",
+              "origin": "app_assumption"
+            },
+            {
+              "name": "uncertainty_band",
+              "value": 0.05,
+              "unit": "femur_length",
+              "origin": "app_assumption"
+            }
+          ],
+          "torso_line": null,
+          "verdict": "does_not_meet_standard",
+          "margin": 0.3732175351924038,
+          "borderline": false,
+          "reason": null
+        },
+        {
+          "criterion_id": "C2",
+          "criterion_name": "Bar over midfoot at the bottom",
+          "value": null,
+          "unit": "foot_length",
+          "inputs": [],
+          "type": null,
+          "timestamp": 5.6,
+          "frame": 168,
+          "thresholds_used": [
+            {
+              "name": "tolerance",
+              "value": 0.15,
+              "unit": "foot_length",
+              "origin": "app_assumption"
+            },
+            {
+              "name": "bar_tracking_min_confidence",
+              "value": 0.5,
+              "unit": null,
+              "origin": "app_assumption"
+            }
+          ],
+          "torso_line": null,
+          "verdict": "cannot_assess",
+          "reason": "No bar coordinates were provided."
+        },
+        {
+          "criterion_id": "C3",
+          "criterion_name": "Vertical bar path across the rep",
+          "value": null,
+          "unit": "foot_length",
+          "inputs": [],
+          "type": null,
+          "timestamp": 5.6,
+          "frame": 168,
+          "thresholds_used": [
+            {
+              "name": "tolerance",
+              "value": 0.2,
+              "unit": "foot_length",
+              "origin": "app_assumption"
+            },
+            {
+              "name": "bar_tracking_min_confidence",
+              "value": 0.5,
+              "unit": null,
+              "origin": "app_assumption"
+            },
+            {
+              "name": "min_valid_frame_ratio",
+              "value": 0.8,
+              "unit": null,
+              "origin": "app_assumption"
+            }
+          ],
+          "torso_line": null,
+          "verdict": "cannot_assess",
+          "reason": "No bar coordinates were provided."
+        },
+        {
+          "criterion_id": "C4",
+          "criterion_name": "Back angle at the bottom",
+          "value": 56.976505860356646,
+          "unit": "degrees",
+          "inputs": [
+            {
+              "name": "shoulder",
+              "type": "estimated"
+            },
+            {
+              "name": "hip",
+              "type": "observed"
+            },
+            {
+              "name": "torso_line_without_bar",
+              "type": "estimated"
+            }
+          ],
+          "type": "estimated",
+          "timestamp": 5.6,
+          "frame": 168,
+          "thresholds_used": [
+            {
+              "name": "target",
+              "value": 45,
+              "unit": "degrees",
+              "origin": "document"
+            },
+            {
+              "name": "tolerance",
+              "value": 10,
+              "unit": "degrees",
+              "origin": "app_assumption"
+            }
+          ],
+          "torso_line": "without_bar",
+          "verdict": "does_not_meet_standard",
+          "margin": 1.9765058603566459,
+          "borderline": true,
+          "reason": null,
+          "direction": "too_vertical",
+          "note": "C4 and C5 are assessed against the low-bar standard, and each finding states that the document describes the low-bar squat and the user did not confirm bar position."
+        },
+        {
+          "criterion_id": "C5",
+          "criterion_name": "Hip drive out of the bottom",
+          "value": 4.268362884652724,
+          "unit": "degrees",
+          "inputs": [
+            {
+              "name": "shoulder",
+              "type": "estimated"
+            },
+            {
+              "name": "hip",
+              "type": "observed"
+            },
+            {
+              "name": "torso_line_without_bar",
+              "type": "estimated"
+            }
+          ],
+          "type": "estimated",
+          "timestamp": 5.867,
+          "frame": 176,
+          "thresholds_used": [
+            {
+              "name": "tolerance",
+              "value": 10,
+              "unit": "degrees",
+              "origin": "app_assumption"
+            }
+          ],
+          "torso_line": "without_bar",
+          "verdict": "meets_standard",
+          "margin": 5.731637115347276,
+          "borderline": false,
+          "reason": null,
+          "note": "C4 and C5 are assessed against the low-bar standard, and each finding states that the document describes the low-bar squat and the user did not confirm bar position."
+        },
+        {
+          "criterion_id": "C6",
+          "criterion_name": "Hips up, not forward",
+          "value": 0.049102385846833234,
+          "unit": "foot_length",
+          "inputs": [
+            {
+              "name": "hip",
+              "type": "observed"
+            },
+            {
+              "name": "foot_length",
+              "type": "estimated"
+            }
+          ],
+          "type": "estimated",
+          "timestamp": 5.867,
+          "frame": 176,
+          "thresholds_used": [
+            {
+              "name": "tolerance",
+              "value": 0.15,
+              "unit": "foot_length",
+              "origin": "app_assumption"
+            }
+          ],
+          "torso_line": null,
+          "verdict": "meets_standard",
+          "margin": 0.10089761415316675,
+          "borderline": true,
+          "reason": null
+        },
+        {
+          "criterion_id": "C7",
+          "criterion_name": "Knees just forward of the toes at the bottom",
+          "value": -0.012208035624884745,
+          "unit": "foot_length",
+          "inputs": [
+            {
+              "name": "knee",
+              "type": "observed"
+            },
+            {
+              "name": "toe",
+              "type": "observed"
+            },
+            {
+              "name": "foot_length",
+              "type": "estimated"
+            }
+          ],
+          "type": "estimated",
+          "timestamp": 5.6,
+          "frame": 168,
+          "thresholds_used": [
+            {
+              "name": "max_forward",
+              "value": 0.25,
+              "unit": "foot_length",
+              "origin": "app_assumption"
+            }
+          ],
+          "torso_line": null,
+          "verdict": "does_not_meet_standard",
+          "margin": 0.012208035624884745,
+          "borderline": true,
+          "reason": null,
+          "direction": "knee_behind_toe"
+        },
+        {
+          "criterion_id": "C8",
+          "criterion_name": "Feet flat",
+          "value": 0.04668676091704788,
+          "unit": "foot_length",
+          "inputs": [
+            {
+              "name": "heel",
+              "type": "observed"
+            },
+            {
+              "name": "foot_length",
+              "type": "estimated"
+            }
+          ],
+          "type": "estimated",
+          "timestamp": 5.767,
+          "frame": 173,
+          "thresholds_used": [
+            {
+              "name": "tolerance",
+              "value": 0.1,
+              "unit": "foot_length",
+              "origin": "app_assumption"
+            },
+            {
+              "name": "min_valid_frame_ratio",
+              "value": 0.8,
+              "unit": null,
+              "origin": "app_assumption"
+            }
+          ],
+          "torso_line": null,
+          "verdict": "meets_standard",
+          "margin": 0.05331323908295212,
+          "borderline": true,
+          "reason": null
+        },
+        {
+          "criterion_id": "C9",
+          "criterion_name": "No stop at the bottom",
+          "value": 0.20000000000000018,
+          "unit": "seconds",
+          "inputs": [
+            {
+              "name": "hip",
+              "type": "observed"
+            },
+            {
+              "name": "femur_length",
+              "type": "estimated"
+            }
+          ],
+          "type": "estimated",
+          "timestamp": 5.6,
+          "frame": 168,
+          "thresholds_used": [
+            {
+              "name": "dwell_band",
+              "value": 0.03,
+              "unit": "femur_length",
+              "origin": "app_assumption"
+            },
+            {
+              "name": "max_dwell",
+              "value": 0.5,
+              "unit": "seconds",
+              "origin": "app_assumption"
+            }
+          ],
+          "torso_line": null,
+          "verdict": "meets_standard",
+          "margin": 0.2999999999999998,
+          "borderline": false,
+          "reason": null
+        },
+        {
+          "criterion_id": "C10",
+          "criterion_name": "Eye gaze down",
+          "verdict": "cannot_assess",
+          "value": null,
+          "unit": null,
+          "inputs": [],
+          "type": null,
+          "timestamp": 5.6,
+          "frame": 168,
+          "thresholds_used": [],
+          "torso_line": null,
+          "reason": "Gaze direction cannot be measured from pose landmarks. In side views the plate often hides the head as well."
+        },
+        {
+          "criterion_id": "C11",
+          "criterion_name": "Knees out, thighs parallel to feet",
+          "verdict": "cannot_assess",
+          "value": null,
+          "unit": null,
+          "inputs": [],
+          "type": null,
+          "timestamp": 5.6,
+          "frame": 168,
+          "thresholds_used": [],
+          "torso_line": null,
+          "reason": "Needs a front view."
+        },
+        {
+          "criterion_id": "C12",
+          "criterion_name": "Stance",
+          "verdict": "cannot_assess",
+          "value": null,
+          "unit": null,
+          "inputs": [],
+          "type": null,
+          "timestamp": 5.6,
+          "frame": 168,
+          "thresholds_used": [],
+          "torso_line": null,
+          "reason": "Needs a front or overhead view."
+        },
+        {
+          "criterion_id": "C13",
+          "criterion_name": "Bar placement on the back",
+          "verdict": "cannot_assess",
+          "value": null,
+          "unit": null,
+          "inputs": [],
+          "type": null,
+          "timestamp": 5.6,
+          "frame": 168,
+          "thresholds_used": [],
+          "torso_line": null,
+          "reason": "The shoulder blade is not visible. The app asks the user instead (see bar_position_low)."
+        },
+        {
+          "criterion_id": "C14",
+          "criterion_name": "Flat back",
+          "verdict": "cannot_assess",
+          "value": null,
+          "unit": null,
+          "inputs": [],
+          "type": null,
+          "timestamp": 5.6,
+          "frame": 168,
+          "thresholds_used": [],
+          "torso_line": null,
+          "reason": "Pose models do not track spine curvature. A straight torso line says nothing about rounding."
+        },
+        {
+          "criterion_id": "C15",
+          "criterion_name": "Grip, wrists, unracking and racking",
+          "verdict": "cannot_assess",
+          "value": null,
+          "unit": null,
+          "inputs": [],
+          "type": null,
+          "timestamp": 5.6,
+          "frame": 168,
+          "thresholds_used": [],
+          "torso_line": null,
+          "reason": "Usually outside the clip or not visible from the side."
+        }
+      ]
+    },
+    {
+      "rep": 3,
+      "start_of_descent": {
+        "frame": 249,
+        "timestamp_s": 8.3
+      },
+      "bottom_frame": {
+        "frame": 296,
+        "timestamp_s": 9.867
+      },
+      "end_of_early_ascent": {
+        "frame": 306,
+        "timestamp_s": 10.2
+      },
+      "lockout": {
+        "frame": 326,
+        "timestamp_s": 10.867
+      },
+      "criteria": [
+        {
+          "criterion_id": "C1",
+          "criterion_name": "Depth",
+          "value": -0.4191512398403607,
+          "unit": "femur_length",
+          "inputs": [
+            {
+              "name": "hip",
+              "type": "observed"
+            },
+            {
+              "name": "knee",
+              "type": "observed"
+            },
+            {
+              "name": "femur_length",
+              "type": "estimated"
+            }
+          ],
+          "type": "estimated",
+          "timestamp": 9.867,
+          "frame": 296,
+          "thresholds_used": [
+            {
+              "name": "patella_offset",
+              "value": 0.08,
+              "unit": "femur_length",
+              "origin": "app_assumption"
+            },
+            {
+              "name": "uncertainty_band",
+              "value": 0.05,
+              "unit": "femur_length",
+              "origin": "app_assumption"
+            }
+          ],
+          "torso_line": null,
+          "verdict": "does_not_meet_standard",
+          "margin": 0.3691512398403607,
+          "borderline": false,
+          "reason": null
+        },
+        {
+          "criterion_id": "C2",
+          "criterion_name": "Bar over midfoot at the bottom",
+          "value": null,
+          "unit": "foot_length",
+          "inputs": [],
+          "type": null,
+          "timestamp": 9.867,
+          "frame": 296,
+          "thresholds_used": [
+            {
+              "name": "tolerance",
+              "value": 0.15,
+              "unit": "foot_length",
+              "origin": "app_assumption"
+            },
+            {
+              "name": "bar_tracking_min_confidence",
+              "value": 0.5,
+              "unit": null,
+              "origin": "app_assumption"
+            }
+          ],
+          "torso_line": null,
+          "verdict": "cannot_assess",
+          "reason": "No bar coordinates were provided."
+        },
+        {
+          "criterion_id": "C3",
+          "criterion_name": "Vertical bar path across the rep",
+          "value": null,
+          "unit": "foot_length",
+          "inputs": [],
+          "type": null,
+          "timestamp": 9.867,
+          "frame": 296,
+          "thresholds_used": [
+            {
+              "name": "tolerance",
+              "value": 0.2,
+              "unit": "foot_length",
+              "origin": "app_assumption"
+            },
+            {
+              "name": "bar_tracking_min_confidence",
+              "value": 0.5,
+              "unit": null,
+              "origin": "app_assumption"
+            },
+            {
+              "name": "min_valid_frame_ratio",
+              "value": 0.8,
+              "unit": null,
+              "origin": "app_assumption"
+            }
+          ],
+          "torso_line": null,
+          "verdict": "cannot_assess",
+          "reason": "No bar coordinates were provided."
+        },
+        {
+          "criterion_id": "C4",
+          "criterion_name": "Back angle at the bottom",
+          "value": 54.70477757594462,
+          "unit": "degrees",
+          "inputs": [
+            {
+              "name": "shoulder",
+              "type": "estimated"
+            },
+            {
+              "name": "hip",
+              "type": "observed"
+            },
+            {
+              "name": "torso_line_without_bar",
+              "type": "estimated"
+            }
+          ],
+          "type": "estimated",
+          "timestamp": 9.867,
+          "frame": 296,
+          "thresholds_used": [
+            {
+              "name": "target",
+              "value": 45,
+              "unit": "degrees",
+              "origin": "document"
+            },
+            {
+              "name": "tolerance",
+              "value": 10,
+              "unit": "degrees",
+              "origin": "app_assumption"
+            }
+          ],
+          "torso_line": "without_bar",
+          "verdict": "meets_standard",
+          "margin": 0.2952224240553818,
+          "borderline": true,
+          "reason": null,
+          "note": "C4 and C5 are assessed against the low-bar standard, and each finding states that the document describes the low-bar squat and the user did not confirm bar position."
+        },
+        {
+          "criterion_id": "C5",
+          "criterion_name": "Hip drive out of the bottom",
+          "value": 5.478273069736844,
+          "unit": "degrees",
+          "inputs": [
+            {
+              "name": "shoulder",
+              "type": "estimated"
+            },
+            {
+              "name": "hip",
+              "type": "observed"
+            },
+            {
+              "name": "torso_line_without_bar",
+              "type": "estimated"
+            }
+          ],
+          "type": "estimated",
+          "timestamp": 10.2,
+          "frame": 306,
+          "thresholds_used": [
+            {
+              "name": "tolerance",
+              "value": 10,
+              "unit": "degrees",
+              "origin": "app_assumption"
+            }
+          ],
+          "torso_line": "without_bar",
+          "verdict": "meets_standard",
+          "margin": 4.521726930263156,
+          "borderline": false,
+          "reason": null,
+          "note": "C4 and C5 are assessed against the low-bar standard, and each finding states that the document describes the low-bar squat and the user did not confirm bar position."
+        },
+        {
+          "criterion_id": "C6",
+          "criterion_name": "Hips up, not forward",
+          "value": 0.03972718743301285,
+          "unit": "foot_length",
+          "inputs": [
+            {
+              "name": "hip",
+              "type": "observed"
+            },
+            {
+              "name": "foot_length",
+              "type": "estimated"
+            }
+          ],
+          "type": "estimated",
+          "timestamp": 10.2,
+          "frame": 306,
+          "thresholds_used": [
+            {
+              "name": "tolerance",
+              "value": 0.15,
+              "unit": "foot_length",
+              "origin": "app_assumption"
+            }
+          ],
+          "torso_line": null,
+          "verdict": "meets_standard",
+          "margin": 0.11027281256698715,
+          "borderline": true,
+          "reason": null
+        },
+        {
+          "criterion_id": "C7",
+          "criterion_name": "Knees just forward of the toes at the bottom",
+          "value": 0.004856595657680541,
+          "unit": "foot_length",
+          "inputs": [
+            {
+              "name": "knee",
+              "type": "observed"
+            },
+            {
+              "name": "toe",
+              "type": "observed"
+            },
+            {
+              "name": "foot_length",
+              "type": "estimated"
+            }
+          ],
+          "type": "estimated",
+          "timestamp": 9.867,
+          "frame": 296,
+          "thresholds_used": [
+            {
+              "name": "max_forward",
+              "value": 0.25,
+              "unit": "foot_length",
+              "origin": "app_assumption"
+            }
+          ],
+          "torso_line": null,
+          "verdict": "meets_standard",
+          "margin": 0.004856595657680541,
+          "borderline": true,
+          "reason": null
+        },
+        {
+          "criterion_id": "C8",
+          "criterion_name": "Feet flat",
+          "value": 0.06618823211284172,
+          "unit": "foot_length",
+          "inputs": [
+            {
+              "name": "heel",
+              "type": "observed"
+            },
+            {
+              "name": "foot_length",
+              "type": "estimated"
+            }
+          ],
+          "type": "estimated",
+          "timestamp": 9.933,
+          "frame": 298,
+          "thresholds_used": [
+            {
+              "name": "tolerance",
+              "value": 0.1,
+              "unit": "foot_length",
+              "origin": "app_assumption"
+            },
+            {
+              "name": "min_valid_frame_ratio",
+              "value": 0.8,
+              "unit": null,
+              "origin": "app_assumption"
+            }
+          ],
+          "torso_line": null,
+          "verdict": "meets_standard",
+          "margin": 0.033811767887158284,
+          "borderline": true,
+          "reason": null
+        },
+        {
+          "criterion_id": "C9",
+          "criterion_name": "No stop at the bottom",
+          "value": 0.26700000000000035,
+          "unit": "seconds",
+          "inputs": [
+            {
+              "name": "hip",
+              "type": "observed"
+            },
+            {
+              "name": "femur_length",
+              "type": "estimated"
+            }
+          ],
+          "type": "estimated",
+          "timestamp": 9.867,
+          "frame": 296,
+          "thresholds_used": [
+            {
+              "name": "dwell_band",
+              "value": 0.03,
+              "unit": "femur_length",
+              "origin": "app_assumption"
+            },
+            {
+              "name": "max_dwell",
+              "value": 0.5,
+              "unit": "seconds",
+              "origin": "app_assumption"
+            }
+          ],
+          "torso_line": null,
+          "verdict": "meets_standard",
+          "margin": 0.23299999999999965,
+          "borderline": false,
+          "reason": null
+        },
+        {
+          "criterion_id": "C10",
+          "criterion_name": "Eye gaze down",
+          "verdict": "cannot_assess",
+          "value": null,
+          "unit": null,
+          "inputs": [],
+          "type": null,
+          "timestamp": 9.867,
+          "frame": 296,
+          "thresholds_used": [],
+          "torso_line": null,
+          "reason": "Gaze direction cannot be measured from pose landmarks. In side views the plate often hides the head as well."
+        },
+        {
+          "criterion_id": "C11",
+          "criterion_name": "Knees out, thighs parallel to feet",
+          "verdict": "cannot_assess",
+          "value": null,
+          "unit": null,
+          "inputs": [],
+          "type": null,
+          "timestamp": 9.867,
+          "frame": 296,
+          "thresholds_used": [],
+          "torso_line": null,
+          "reason": "Needs a front view."
+        },
+        {
+          "criterion_id": "C12",
+          "criterion_name": "Stance",
+          "verdict": "cannot_assess",
+          "value": null,
+          "unit": null,
+          "inputs": [],
+          "type": null,
+          "timestamp": 9.867,
+          "frame": 296,
+          "thresholds_used": [],
+          "torso_line": null,
+          "reason": "Needs a front or overhead view."
+        },
+        {
+          "criterion_id": "C13",
+          "criterion_name": "Bar placement on the back",
+          "verdict": "cannot_assess",
+          "value": null,
+          "unit": null,
+          "inputs": [],
+          "type": null,
+          "timestamp": 9.867,
+          "frame": 296,
+          "thresholds_used": [],
+          "torso_line": null,
+          "reason": "The shoulder blade is not visible. The app asks the user instead (see bar_position_low)."
+        },
+        {
+          "criterion_id": "C14",
+          "criterion_name": "Flat back",
+          "verdict": "cannot_assess",
+          "value": null,
+          "unit": null,
+          "inputs": [],
+          "type": null,
+          "timestamp": 9.867,
+          "frame": 296,
+          "thresholds_used": [],
+          "torso_line": null,
+          "reason": "Pose models do not track spine curvature. A straight torso line says nothing about rounding."
+        },
+        {
+          "criterion_id": "C15",
+          "criterion_name": "Grip, wrists, unracking and racking",
+          "verdict": "cannot_assess",
+          "value": null,
+          "unit": null,
+          "inputs": [],
+          "type": null,
+          "timestamp": 9.867,
+          "frame": 296,
+          "thresholds_used": [],
+          "torso_line": null,
+          "reason": "Usually outside the clip or not visible from the side."
+        }
+      ]
+    }
+  ]
+}
