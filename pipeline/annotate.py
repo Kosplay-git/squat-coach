@@ -18,6 +18,7 @@ DEFAULT_CRITERIA_PATH = PROJECT_ROOT / "skill" / "criteria.yaml"
 LANDMARK_KEY_MAP = {"toe": "foot_index"}
 
 # Display settings (not biomechanical thresholds)
+MIN_OUTPUT_WIDTH = 1080
 HOLD_DURATION_SECONDS = 1.5
 LANDMARK_RADIUS_RATIO = 0.0065
 HOLLOW_THICKNESS_RATIO = 0.0022
@@ -46,6 +47,11 @@ COLOR_FAILS = (85, 95, 255)
 COLOR_CANNOT = (185, 185, 190)
 
 FOOTER_NOTE = "C10 to C15 cannot be assessed from a side view."
+VERDICT_LABELS = {
+    "meets_standard": "Meets",
+    "does_not_meet_standard": "Does not meet",
+    "cannot_assess": "Cannot assess",
+}
 
 
 def load_annotation_config(criteria_path: str | Path = DEFAULT_CRITERIA_PATH) -> dict[str, Any]:
@@ -394,6 +400,7 @@ def _format_criterion_row(record: dict[str, Any]) -> dict[str, str]:
     cid = str(record["criterion_id"])
     cname = str(record["criterion_name"])
     verdict = str(record["verdict"])
+    verdict_label = VERDICT_LABELS.get(verdict, verdict)
     borderline = "*" if record.get("borderline") else ""
     val = record.get("value")
     unit = record.get("unit")
@@ -405,7 +412,7 @@ def _format_criterion_row(record: dict[str, Any]) -> dict[str, str]:
     return {
         "name": f"{cid} {cname}",
         "value": val_text,
-        "verdict": f"{verdict}{borderline}",
+        "verdict": f"{verdict_label}{borderline}",
         "est": est_text,
         "raw_verdict": verdict,
     }
@@ -597,6 +604,39 @@ def _extract_first_rep_bottom_points(
     }
 
 
+def _scale_drawing_coords(
+    pose_by_frame: dict[int, dict[str, Any]],
+    bar_by_frame: dict[int, dict[str, Any]] | None,
+    scale: float,
+) -> tuple[dict[int, dict[str, Any]], dict[int, dict[str, Any]] | None]:
+    """Return copies of pose and bar dictionaries with pixel coordinates scaled by scale."""
+    if scale == 1.0:
+        return pose_by_frame, bar_by_frame
+    scaled_pose: dict[int, dict[str, Any]] = {}
+    for f_idx, entry in pose_by_frame.items():
+        new_lms = {
+            part: {
+                **lm,
+                "x": (float(lm["x"]) * scale) if lm["x"] is not None else None,
+                "y": (float(lm["y"]) * scale) if lm["y"] is not None else None,
+            }
+            for part, lm in entry["landmarks"].items()
+        }
+        scaled_pose[f_idx] = {**entry, "landmarks": new_lms}
+
+    scaled_bar: dict[int, dict[str, Any]] | None = None
+    if bar_by_frame is not None:
+        scaled_bar = {
+            f_idx: {
+                **b,
+                "x": (float(b["x"]) * scale) if b["x"] is not None else None,
+                "y": (float(b["y"]) * scale) if b["y"] is not None else None,
+            }
+            for f_idx, b in bar_by_frame.items()
+        }
+    return scaled_pose, scaled_bar
+
+
 def annotate_video(
     video_path: str | Path,
     measurements_path: str | Path,
@@ -626,11 +666,21 @@ def annotate_video(
     fps = fps if fps > 0 else 30.0
     width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
     height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+    if width < MIN_OUTPUT_WIDTH:
+        scale_factor = float(MIN_OUTPUT_WIDTH) / float(width)
+        draw_width = MIN_OUTPUT_WIDTH
+        draw_height = max(2, int(round((height * scale_factor) / 2.0)) * 2)
+    else:
+        scale_factor = 1.0
+        draw_width = width
+        draw_height = height
+    draw_pose, draw_bar = _scale_drawing_coords(pose_by_frame, bar_by_frame, scale_factor)
+
     total_est = max(int(cap.get(cv2.CAP_PROP_FRAME_COUNT)), len(pose_by_frame))
     phase_map = build_frame_phase_map(reps, total_est + 100)
     hold_frames = max(1, int(round(HOLD_DURATION_SECONDS * fps)))
 
-    proc = _start_ffmpeg_writer(out_file, width, height, fps)
+    proc = _start_ffmpeg_writer(out_file, draw_width, draw_height, fps)
     if proc.stdin is None:
         cap.release()
         raise RuntimeError("Failed to open ffmpeg stdin pipe.")
@@ -642,7 +692,11 @@ def annotate_video(
             ok, frame = cap.read()
             if not ok or frame is None:
                 break
-            pose_entry = pose_by_frame.get(input_count)
+            if scale_factor != 1.0:
+                frame = cv2.resize(
+                    frame, (draw_width, draw_height), interpolation=cv2.INTER_LINEAR
+                )
+            pose_entry = draw_pose.get(input_count)
             timestamp_s = (
                 float(pose_entry["timestamp_s"])
                 if pose_entry is not None
@@ -651,7 +705,7 @@ def annotate_video(
             rep_num, phase = phase_map.get(input_count, (None, "standing"))
             top_y = _draw_top_banner(frame, rep_num, phase, input_count, timestamp_s)
             _draw_skeleton_and_guides(
-                frame, input_count, pose_entry, bar_by_frame, config, top_y
+                frame, input_count, pose_entry, draw_bar, config, top_y
             )
             _draw_footer(frame, skill_version)
 

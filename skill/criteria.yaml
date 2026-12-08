@@ -1,7 +1,7 @@
 skill:
   id: squat-assessment
-  version: 1.3.0
-  updated: 2026-12-07
+  version: 1.3.1
+  updated: 2026-12-08
   source:
     title: The Squat (reference document supplied with the assignment)
     page_convention: Reference pages 1 to 35 equal combined PDF pages 4 to 38. Reference page = combined page minus 3.
@@ -86,6 +86,7 @@ global_parameters:
   required_landmarks: [hip, knee, ankle, heel, toe]
   optional_landmarks: [shoulder]
   bar_snap_radius: {value: 0.04, unit: frame_width, origin: app_assumption, note: How far from the user's tap to search for the centre of the bar end.}
+  bar_auto_search_radius: {value: 1.0, unit: femur_length, origin: app_assumption, note: "Search area for the suggested bar point, centred on the shoulder landmark. On the common sample the bar end is about 0.75 femur lengths from the shoulder landmark and the gymnastic rings about 1.4. The user always confirms. CALIBRATE."}
   max_bar_jump: {value: 0.15, unit: femur_length, origin: app_assumption, note: Largest believable bar movement between two frames. Bigger jumps mean the tracker lost the bar.}
   borderline_margin: {femur_length: 0.02, foot_length: 0.13, degrees: 2, seconds: 0.1, origin: app_assumption, note: "foot_length: measured on the common sample. The toe landmark moved down about 20 px at the bottom (y 1816.65 at frame 0, 1836.71 at frame 56) while the toe stayed on the floor, so foot landmarks drift about 20 px, which is 0.13 foot lengths (foot 157.19 px). femur_length 0.02, degrees 2 and seconds 0.1 remain app assumptions. CALIBRATE."}
 
@@ -320,6 +321,11 @@ criteria:
     rule: {cannot_assess: always}
 
 changelog:
+  - version: 1.3.1
+    date: 2026-12-08
+    change: >-
+      Added bar_auto_search_radius (1.0 femur_length) under global_parameters for
+      suggesting the bar end on frame 0 centred on the near-side shoulder landmark.
   - version: 1.3.0
     date: 2026-12-07
     change: >-

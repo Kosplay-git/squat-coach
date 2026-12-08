@@ -42,3 +42,23 @@ frames 64 and 190.
 Borderline flag added after seeing verdicts flip on 1 to 2 px. Foot
 margin replaced with a measured value: the toe landmark moved 20 px down
 at the bottom while the toe stayed on the floor (1.3.0).
+
+## 8 December 2026
+
+Tested my own video (478 x 850, WhatsApp, facing right, bodyweight).
+Near side and facing direction detected correctly as right. Hand-checked
+depth (minus 0.15 femur lengths) and back angle (29 degrees) against the
+annotated frame; both matched.
+
+Limitation found: feet flat on rep 1 read minus 0.19 foot lengths, so the
+heel landmark sat 15 px below its standing level, which is impossible.
+Foot length in this video is only 79 px, so landmark drift is a larger
+share of the foot. The 0.13 foot margin measured on the common sample
+does not transfer to low resolution video. Not fixed; recorded.
+
+Bar step changed to ask whether there is a barbell first. Added a
+suggested bar point near the shoulder that the user must confirm, so the
+app never uses an unconfirmed bar position.
+
+Overlay text was unreadable on a 478 px video. Small videos are now
+upscaled to 1080 px wide before drawing.

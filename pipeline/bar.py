@@ -42,6 +42,7 @@ def load_bar_params(criteria_path: str | Path = DEFAULT_CRITERIA_PATH) -> dict[s
         "min_visibility": float(gp["min_landmark_visibility"]["value"]),
         "max_bar_jump": float(gp["max_bar_jump"]["value"]),
         "bar_snap_radius": float(gp["bar_snap_radius"]["value"]),
+        "bar_auto_search_radius": float(gp["bar_auto_search_radius"]["value"]),
     }
 
 
@@ -65,18 +66,20 @@ def snap_bar_start(
     x: float,
     y: float,
     snap_radius_fraction: float,
+    search_radius_px: float | None = None,
 ) -> tuple[float, float, bool]:
-    """Search within snap_radius_fraction * width of (x, y) for a bright circular bar end."""
+    """Search within search_radius_px (or snap_radius_fraction * width) of (x, y) for a bright circular bar end."""
     height, width = frame0.shape[:2]
     if x < 0 or x >= width or y < 0 or y >= height:
         raise ValueError(
             f"Initial bar point ({x}, {y}) is outside frame bounds ({width}x{height})."
         )
-    search_radius_px = snap_radius_fraction * width
-    if search_radius_px <= 0:
+    snap_px = snap_radius_fraction * width
+    effective_search_px = snap_px if search_radius_px is None else float(search_radius_px)
+    if snap_px <= 0 or effective_search_px <= 0:
         return float(x), float(y), False
 
-    pad = int(math.ceil(search_radius_px * 2.0))
+    pad = int(math.ceil(max(effective_search_px, snap_px) * 2.0))
     x1 = max(0, int(round(x - pad)))
     y1 = max(0, int(round(y - pad)))
     x2 = min(width, int(round(x + pad)) + 1)
@@ -85,7 +88,7 @@ def snap_bar_start(
     gray_roi = cv2.cvtColor(frame0[y1:y2, x1:x2], cv2.COLOR_BGR2GRAY)
     blurred = cv2.GaussianBlur(gray_roi, (5, 5), 1.5)
     min_radius = max(3, int(round(SNAP_MIN_RADIUS_FRACTION * width)))
-    max_radius = max(min_radius + 2, int(round(search_radius_px)))
+    max_radius = max(min_radius + 2, int(round(snap_px)))
 
     circles = cv2.HoughCircles(
         blurred,
@@ -103,7 +106,7 @@ def snap_bar_start(
     for cx, cy, radius in circles[0]:
         gx = x1 + float(cx)
         gy = y1 + float(cy)
-        if math.hypot(gx - x, gy - y) > search_radius_px:
+        if math.hypot(gx - x, gy - y) > effective_search_px:
             continue
         contrast = _circle_brightness_contrast(
             gray_roi, float(cx), float(cy), float(radius)
@@ -112,6 +115,72 @@ def snap_bar_start(
             return gx, gy, True
 
     return float(x), float(y), False
+
+
+def suggest_bar_start(
+    frame0: np.ndarray,
+    shoulder_xy: tuple[float | None, float | None],
+    femur_length: float,
+    criteria_path: str | Path = DEFAULT_CRITERIA_PATH,
+) -> tuple[tuple[float, float] | None, float]:
+    """Suggest a bar end point on frame 0 around the near-side shoulder landmark."""
+    params = load_bar_params(criteria_path)
+    search_radius_px = params["bar_auto_search_radius"] * float(femur_length)
+    sx, sy = shoulder_xy
+    height, width = frame0.shape[:2]
+    if sx is None or sy is None or sx < 0 or sx >= width or sy < 0 or sy >= height:
+        return None, search_radius_px
+    cand_x, cand_y, found = snap_bar_start(
+        frame0,
+        float(sx),
+        float(sy),
+        params["bar_snap_radius"],
+        search_radius_px=search_radius_px,
+    )
+    if not found:
+        return None, search_radius_px
+    return (cand_x, cand_y), search_radius_px
+
+
+def save_bar_suggestion_image(
+    frame0: np.ndarray,
+    shoulder_xy: tuple[float, float],
+    suggested_xy: tuple[float, float],
+    output_path: str | Path,
+    search_radius_px: float | None = None,
+) -> Path:
+    """Save frame 0 with the suggested bar point and shoulder search area marked."""
+    out_path = Path(output_path)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    annotated = frame0.copy()
+
+    sx, sy = int(round(shoulder_xy[0])), int(round(shoulder_xy[1]))
+    bx, by = int(round(suggested_xy[0])), int(round(suggested_xy[1]))
+    if search_radius_px is not None and search_radius_px > 0:
+        cv2.circle(
+            annotated,
+            (sx, sy),
+            int(round(search_radius_px)),
+            (200, 200, 200),
+            1,
+            cv2.LINE_AA,
+        )
+
+    cv2.circle(annotated, (bx, by), 9, (0, 0, 0), 2, cv2.LINE_AA)
+    cv2.circle(annotated, (bx, by), 7, (0, 255, 0), 2, cv2.LINE_AA)
+    cv2.drawMarker(
+        annotated, (bx, by), (0, 255, 0), cv2.MARKER_CROSS, 14, 2, cv2.LINE_AA
+    )
+    _draw_outlined_label(
+        annotated,
+        f"Suggested: ({suggested_xy[0]:.1f}, {suggested_xy[1]:.1f})",
+        (20, 40),
+        (0, 255, 0),
+    )
+
+    if not cv2.imwrite(str(out_path), annotated):
+        raise IOError(f"Failed to write bar suggestion image: {out_path}")
+    return out_path
 
 
 def _draw_outlined_label(
